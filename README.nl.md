@@ -8,6 +8,10 @@
 
 Een kleine webapp om nette labels te maken en via wifi te printen, vooral bedoeld voor de telefoon.
 
+<p align="center">
+  <img src="docs/screenshot.png" alt="De app in lijstmodus met drie labels: Rijst, Linzen en Suiker" width="720">
+</p>
+
 - Labels met icoon, tekst, een eventuele tweede regel en een kader
 - De preview toont exact wat er geprint wordt, pixel voor pixel op 180 dpi
 - Lijstmodus: één naam per regel, en dan alles in één keer printen, desgewenst allemaal even lang. Per regel kun je het icoon wijzigen

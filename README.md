@@ -8,6 +8,10 @@
 
 A small web app for designing neat labels and printing them over Wi-Fi, made mainly for use on a phone.
 
+<p align="center">
+  <img src="docs/screenshot.png" alt="The app (in Dutch) in list mode with three labels: Rijst, Linzen and Suiker" width="720">
+</p>
+
 - Labels with an icon, text, an optional second line and a frame
 - The preview shows exactly what will be printed, pixel for pixel at 180 dpi
 - List mode: one name per line, then print them all at once, optionally all the same length. You can change the icon per line
