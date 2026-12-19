@@ -9,7 +9,7 @@
 A small web app for designing neat labels and printing them over Wi-Fi, made mainly for use on a phone.
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="The app (in Dutch) in list mode with three labels: Rijst, Linzen and Suiker" width="720">
+  <img src="docs/screenshot-en.png" alt="The app in list mode with three labels: Rice, Lentils and Sugar" width="720">
 </p>
 
 - Labels with an icon, text, an optional second line and a frame
