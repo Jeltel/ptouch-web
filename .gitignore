@@ -1,0 +1,14 @@
+# Eigen gegevens en instellingen
+data/
+.env
+docker-compose.override.yaml
+
+# Icons8-iconen mogen niet verspreid worden: zet je eigen download in iconen/
+iconen/*
+!iconen/.gitkeep
+
+# Wordt bij het bouwen gemaakt
+app/static/vendor/
+fake-prints/
+__pycache__/
+.pytest_cache/

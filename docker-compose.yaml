@@ -1,0 +1,15 @@
+services:
+  labelprinter:
+    build: .
+    container_name: labelprinter
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # Zet deze waarden in een bestand .env (kopieer .env.example)
+      PRINTER_HOST: "${PRINTER_HOST:-}"      # IP-adres van je PT-P750W
+      PRINTER_PORT: "${PRINTER_PORT:-9100}"
+      MARGIN_DOTS: "${MARGIN_DOTS:-14}"      # witruimte voor/na elk label (14 = ca. 2 mm)
+      FLIP: "${FLIP:-0}"                     # 1 als de labels ondersteboven uit de printer komen
+    volumes:
+      - ./data:/data                         # bewaarde labels

@@ -1,0 +1,108 @@
+# Labelprinter voor de Brother PT-P750W
+
+Een kleine webapp om nette labels te maken en via wifi te printen, vooral bedoeld voor de telefoon.
+
+- Labels met icoon, tekst, een eventuele tweede regel en een kader
+- De preview toont exact wat er geprint wordt, pixel voor pixel op 180 dpi
+- Lijstmodus: één naam per regel, en dan alles in één keer printen, desgewenst allemaal even lang. Per regel kun je het icoon wijzigen
+- Iconen worden automatisch voorgesteld op basis van Nederlandse woorden (zout, rijst, moeren…), met ruim 7000 iconen om uit te zoeken. Voor de keuken zijn er daarnaast iconen van Icons8 (knoflook, ui, bloem…)
+- Lange namen gaan bij een vaste lengte automatisch over twee regels als de letters daardoor groter worden
+- Bewaarde labels staan op de server, dus je ziet ze op elk apparaat
+- Vraagt de printer welke tape erin zit en stelt die breedte voor
+
+## Installeren
+
+1. Zorg dat de printer op je wifi zit, in **infrastructuurmodus** en niet in Wireless Direct. Stel dat eenmalig in met Brothers *Printer Setting Tool*, of via het menu van de printer. Geef de printer in je router een vast IP-adres.
+2. Haal de code op en maak je instellingenbestand:
+
+   ```sh
+   git clone https://github.com/Jeltel/ptouch-web.git
+   cd ptouch-web
+   cp .env.example .env
+   ```
+
+3. Zet het IP-adres van de printer in `.env` bij `PRINTER_HOST`.
+4. Start de app:
+
+   ```sh
+   docker compose up -d --build
+   ```
+
+5. Open `http://<ip-van-je-docker-machine>:8080` op je telefoon. Via "Zet op beginscherm" krijg je hem als app. De app heeft zelf geen login; zet hem dus niet open naar internet, of zet er een reverse proxy met login voor (zie hieronder).
+
+De eerste build duurt een paar minuten, omdat dan de iconen en lettertypes worden opgehaald.
+
+### Achter een reverse proxy
+
+Draai je bijvoorbeeld Nginx Proxy Manager in een Docker-netwerk `proxy`, maak dan naast `docker-compose.yaml` een bestand `docker-compose.override.yaml`. Docker Compose leest dat automatisch in:
+
+```yaml
+services:
+  labelprinter:
+    ports: !reset []      # geen poort naar buiten
+    expose:
+      - "8080"
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true
+    name: proxy
+```
+
+Maak in de proxy een host met Forward Hostname `labelprinter` en poort `8080`, en zet er bijvoorbeeld Authelia voor.
+
+## Instellingen (.env)
+
+| Variabele | Standaard | Uitleg |
+|---|---|---|
+| `PRINTER_HOST` | – | IP-adres van de printer |
+| `PRINTER_PORT` | `9100` | Raw-printpoort |
+| `MARGIN_DOTS` | `14` | Witruimte voor en na elk label, in dots (14 ≈ 2 mm) |
+| `FLIP` | `0` | Zet op `1` als de labels ondersteboven uit de printer komen |
+
+Bewaarde labels staan in `./data/labels.json` (maximaal 500). Is dat bestand onleesbaar, dan zet de app het apart als `labels.kapot-<datum>.json`. De laatst verstuurde printopdracht staat in `./data/last_job.bin`; die is handig bij problemen.
+
+## Keukeniconen van Icons8 toevoegen
+
+De map `iconen/` is in deze repository leeg: de iconen van Icons8 mogen niet verspreid worden, dus die download je zelf. Zonder die iconen werkt de app gewoon, met alleen de Material Design Icons.
+
+De keukeniconen komen van [Icons8](https://icons8.com). Gratis mag dat als PNG tot 100 px, met een link naar icons8.com; die staat onderaan in de app. Je kunt er maximaal 200 per dag downloaden.
+
+1. Kies op icons8.com iconen in een zwarte lijnstijl (geen kleur: elke kleur wordt op het label zwart of wit). Houd zoveel mogelijk dezelfde stijl aan.
+2. Download ze als PNG, 100 px. De zip mag je zo laten.
+3. Zet de zip (of losse `icons8-…-100.png`-bestanden) in de map `iconen/`.
+4. Bouw opnieuw: `docker compose up -d --build`.
+
+De app neemt per icoon de grootste versie en zet de Icons8-iconen bovenaan bij "Keuken". Welke Nederlandse woorden bij welk icoon horen, staat in `NL8` in `tools/build_assets.py`; bij het bouwen meldt het script namen die daar genoemd worden maar niet gevonden zijn. De map `iconen/` moet bestaan, ook als hij leeg is.
+
+## Goed om te weten
+
+- Een P-touch verspilt bij de eerste label van een printopdracht altijd een stukje tape (ongeveer 2,5 cm), omdat de snijder voor de printkop zit. Print daarom liever meerdere labels tegelijk in de lijstmodus. De optie *Tape sparen* laat het laatste label vastzitten tot de volgende print, zodat je minder verspilt.
+- *Halve snede* snijdt alleen door de labellaag. Je krijgt dan één strip waar je de labels los van trekt.
+
+## Problemen oplossen
+
+- **Status zegt "Offline"**: controleer het IP-adres en of je `http://<printer-ip>` in de browser kunt openen. Een printer in Wireless Direct-modus is niet bereikbaar vanaf je netwerk.
+- **Label staat ondersteboven of gespiegeld**: zet `FLIP=1` in `.env` en herstart met `docker compose up -d`.
+- **De printer geeft een fout over de tape**: kies in de app de breedte die echt in de printer zit. De app controleert dat vlak voor het printen.
+
+## Testen zonder printer
+
+```sh
+pip install -r requirements.txt pytest httpx
+python -m pytest                       # tests van protocol en server
+python -m tools.fake_printer 12        # nep-printer op poort 9100, slaat labels op als PNG
+```
+
+## Techniek
+
+- `app/ptouch.py`: het Brother-rasterprotocol (PackBits-compressie, statusverzoek, snij-opties)
+- `app/main.py`: de FastAPI-server
+- `app/static/`: de webinterface (vanilla JS); de labels worden in de browser getekend en als 1-bit PNG naar de server gestuurd
+- Iconen: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0) en [Icons8](https://icons8.com) (gratis licentie met link, zelf gedownload in `iconen/`). Lettertypes: Inter en Nunito (OFL).
+
+## Licentie
+
+MIT, zie [LICENSE](LICENSE). Dat geldt voor de code; voor de iconen en lettertypes gelden hun eigen licenties (zie hierboven).

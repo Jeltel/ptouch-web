@@ -1,0 +1,5 @@
+data
+fake-prints
+app/static/vendor
+**/__pycache__
+.pytest_cache
