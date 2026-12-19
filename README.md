@@ -1,6 +1,10 @@
-# Label printer for the Brother PT-P750W
+<p align="center">
+  <img src="app/static/icon.svg" alt="" width="96" height="96">
+</p>
 
-**English** · [Nederlands](README.nl.md)
+<h1 align="center">Label printer for the Brother PT-P750W</h1>
+
+<p align="center"><b>English</b> · <a href="README.nl.md">Nederlands</a></p>
 
 A small web app for designing neat labels and printing them over Wi-Fi, made mainly for use on a phone.
 
