@@ -45,7 +45,7 @@ def main(tape_mm: float = 12, port: int = 9100) -> None:
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     srv.bind(("0.0.0.0", port))
     srv.listen(4)
-    print(f"Nep-printer luistert op :{port} met {tape_mm} mm tape")
+    print(f"Fake printer listening on :{port} with {tape_mm} mm tape")
     while True:
         conn, _ = srv.accept()
         conn.settimeout(0.6)
@@ -67,7 +67,7 @@ def main(tape_mm: float = 12, port: int = 9100) -> None:
         conn.close()
         if b"\x1biz" in data:
             for p in job_to_png(data, out):
-                print("label ontvangen ->", p)
+                print("label received ->", p)
 
 
 if __name__ == "__main__":

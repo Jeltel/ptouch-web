@@ -7,12 +7,12 @@ const WIDE = window.matchMedia("(min-width: 900px)"); // keep in sync with style
 const ICON_URL = (n) => `/static/vendor/icons/${n}.${n.startsWith("i8-") ? "png" : "svg"}`; // i8- = Icons8 (PNG)
 const TAPE_ORDER = ["3.5", "6", "9", "12", "18", "24"];
 const FRAMES = [
-  ["none", "Geen", '<rect x="2" y="3" width="60" height="16" rx="2" stroke-dasharray="3 3" stroke-width="1"/>'],
-  ["line", "Recht", '<rect x="2" y="3" width="60" height="16" stroke-width="1.6"/>'],
-  ["rounded", "Afgerond", '<rect x="2" y="3" width="60" height="16" rx="5" stroke-width="1.6"/>'],
-  ["pill", "Pil", '<rect x="2" y="3" width="60" height="16" rx="8" stroke-width="1.6"/>'],
-  ["thick", "Dik", '<rect x="3" y="4" width="58" height="14" rx="5" stroke-width="3"/>'],
-  ["double", "Dubbel", '<rect x="2" y="2" width="60" height="18" rx="6" stroke-width="1.2"/><rect x="5" y="5" width="54" height="12" rx="3.5" stroke-width="1.2"/>'],
+  ["none", "frameNone", '<rect x="2" y="3" width="60" height="16" rx="2" stroke-dasharray="3 3" stroke-width="1"/>'],
+  ["line", "frameLine", '<rect x="2" y="3" width="60" height="16" stroke-width="1.6"/>'],
+  ["rounded", "frameRounded", '<rect x="2" y="3" width="60" height="16" rx="5" stroke-width="1.6"/>'],
+  ["pill", "framePill", '<rect x="2" y="3" width="60" height="16" rx="8" stroke-width="1.6"/>'],
+  ["thick", "frameThick", '<rect x="3" y="4" width="58" height="14" rx="5" stroke-width="3"/>'],
+  ["double", "frameDouble", '<rect x="2" y="2" width="60" height="18" rx="6" stroke-width="1.2"/><rect x="5" y="5" width="54" height="12" rx="3.5" stroke-width="1.2"/>'],
 ];
 const PARTS = ["nut", "screw-flat-top", "screw-lag", "nail", "wrench", "tools", "toolbox", "hammer", "screwdriver",
   "tape-measure", "ruler", "magnet", "power-plug", "usb-flash-drive", "battery", "lightbulb", "resistor", "chip", "sd",
@@ -29,8 +29,8 @@ const STYLE_KEYS = ["tape", "frame", "divider", "font", "weight", "size", "align
 let CFG = { tapes: { "3.5": 24, "6": 32, "9": 50, "12": 70, "18": 112, "24": 128 }, margin_dots: 14, printer: null };
 let ICONS = [];
 let ICON_NAMES = new Set();
-let NL = {};
-let NL_KEYS = [];
+let WORDS = {}; // search words in the interface language -> icon names, from vendor/words-<lang>.json
+let WORD_KEYS = [];
 let S = loadState();
 let canvases = [];
 let previewItems = [];
@@ -79,13 +79,13 @@ function suggest(text, n = 8) {
 function findSuggestions(t, n) {
   const out = [];
   const add = (x) => { if (x && !out.includes(x)) out.push(x); };
-  (NL[t] || []).forEach(add);
+  (WORDS[t] || []).forEach(add);
   const words = t.split(/[^a-zà-ÿ0-9]+/).filter((w) => w.length > 1);
-  words.forEach((w) => (NL[w] || []).forEach(add));
-  // Three letters only count at the start of a word: "kip" in "kippenvoer", but not "pen" in "openers".
+  words.forEach((w) => (WORDS[w] || []).forEach(add));
+  // Three letters only count at the start of a word: "cat" in "catfood", but not "pen" in "openers".
   const contains = (k) => (k.length > 3 ? t.includes(k) : words.some((w) => w.startsWith(k)));
-  for (const k of NL_KEYS) {
-    if (k.length >= 3 && (contains(k) || (t.length >= 3 && k.startsWith(t)))) NL[k].forEach(add);
+  for (const k of WORD_KEYS) {
+    if (k.length >= 3 && (contains(k) || (t.length >= 3 && k.startsWith(t)))) WORDS[k].forEach(add);
   }
   for (const w of words) {
     if (w.length < 3) continue;
@@ -294,7 +294,7 @@ function tapeElement(canvas, item, scale) {
   wrap.className = "tape" + (list ? " tappable" : "");
   if (list) {
     wrap.type = "button";
-    wrap.setAttribute("aria-label", `Icoon wijzigen voor ${item.text}`);
+    wrap.setAttribute("aria-label", T("changeIconFor", { name: item.text }));
     wrap.onclick = () => openIconSheet(item);
   }
   canvas.style.width = `${Math.round(canvas.width * scale)}px`;
@@ -305,7 +305,7 @@ function tapeElement(canvas, item, scale) {
 function openAllLabels() {
   const body = document.createElement("div");
   body.className = "preview";
-  openSheet(`Alle ${canvases.length} labels`, body);
+  openSheet(T("allLabels", { n: canvases.length }), body);
   const scale = previewScale(canvases, body);
   canvases.forEach((c, i) => {
     const copy = document.createElement("canvas"); // the original stays in the page preview
@@ -328,7 +328,7 @@ async function render() {
   previewItems = visible;
   const allBtn = $("#allBtn");
   allBtn.hidden = WIDE.matches || cvs.length < 2;
-  allBtn.textContent = `Alle ${cvs.length} labels bekijken`;
+  allBtn.textContent = T("viewAll", { n: cvs.length });
 
   const box = $("#preview");
   const oldTop = box.scrollTop;
@@ -337,7 +337,7 @@ async function render() {
   if (!cvs.length) {
     const p = document.createElement("div");
     p.className = "empty";
-    p.textContent = S.mode === "list" ? "Typ hieronder je labels, één per regel" : "Typ hieronder de tekst voor je label";
+    p.textContent = T(S.mode === "list" ? "emptyList" : "emptySingle");
     box.append(p);
     $("#previewMeta").textContent = "";
   } else {
@@ -352,7 +352,7 @@ async function render() {
     const lens = [...new Set(cvs.map((c) => mm(c.width)))];
     const lenTxt = lens.length === 1 ? `${lens[0]} mm` : `${Math.min(...lens)}–${Math.max(...lens)} mm`;
     $("#previewMeta").textContent =
-      `${cvs.length > 1 ? cvs.length + " labels · " : ""}${S.tape.replace(".", ",")} mm tape · ongeveer ${lenTxt} lang`;
+      (cvs.length > 1 ? T("labelsCount", { n: cvs.length }) : "") + T("meta", { tape: fmtNum(S.tape), len: lenTxt });
   }
   shownCount = box.querySelectorAll(".tape").length;
   renderSuggestions();
@@ -373,16 +373,16 @@ function markPressed(el, val) {
 
 function buildStatic() {
   $("#tapeChips").innerHTML = TAPE_ORDER.filter((t) => CFG.tapes[t])
-    .map((t) => `<button type="button" data-v="${t}">${t.replace(".", ",")} mm</button>`).join("");
+    .map((t) => `<button type="button" data-v="${t}">${fmtNum(t)} mm</button>`).join("");
   $("#frameChips").innerHTML = FRAMES.map(([v, label, svg]) =>
-    `<button type="button" data-v="${v}"><svg viewBox="0 0 64 22" aria-hidden="true">${svg}</svg>${label}</button>`).join("");
+    `<button type="button" data-v="${v}"><svg viewBox="0 0 64 22" aria-hidden="true">${svg}</svg>${T(label)}</button>`).join("");
 
-  // extra: text size chips inside "Meer opmaak"
+  // extra: text size chips inside "More styling"
   const sizeField = document.createElement("div");
   sizeField.className = "field";
-  sizeField.innerHTML = `<span>Tekstgrootte</span><div class="chips" id="sizeChips">
-    <button type="button" data-v="0.72">Klein</button><button type="button" data-v="0.86">Middel</button>
-    <button type="button" data-v="1">Groot</button></div>`;
+  sizeField.innerHTML = `<span>${T("size")}</span><div class="chips" id="sizeChips">
+    <button type="button" data-v="0.72">${T("small")}</button><button type="button" data-v="0.86">${T("medium")}</button>
+    <button type="button" data-v="1">${T("large")}</button></div>`;
   $("#weightChips").parentElement.after(sizeField);
 
   chips($("#tapeChips"), "tape");
@@ -454,10 +454,10 @@ function renderListIcons() {
   $("#listIconRows").replaceChildren(...items.map((item) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.setAttribute("aria-label", `Icoon wijzigen voor ${item.text}`);
-    b.innerHTML = `<span class="ico-box">${item.icon ? `<img class="ico" src="${ICON_URL(item.icon)}" alt="">` : "Geen"}</span>
+    b.setAttribute("aria-label", T("changeIconFor", { name: item.text }));
+    b.innerHTML = `<span class="ico-box">${item.icon ? `<img class="ico" src="${ICON_URL(item.icon)}" alt="">` : T("none")}</span>
       <span class="name">${esc(item.text)}${item.sub ? ` <small>${esc(item.sub)}</small>` : ""}</span>
-      <span class="change">Wijzig</span>`;
+      <span class="change">${T("change")}</span>`;
     b.onclick = () => openIconSheet(item);
     return b;
   }));
@@ -467,8 +467,8 @@ function renderSuggestions() {
   if (S.mode !== "single") return renderListIcons();
   const item = singleItem();
   const btn = $("#iconBtn");
-  btn.innerHTML = item.icon ? `<img src="${ICON_URL(item.icon)}" alt="${item.icon}">` : "Geen";
-  btn.setAttribute("aria-label", item.icon ? `Icoon: ${item.icon}. Kies een ander icoon` : "Kies een icoon");
+  btn.innerHTML = item.icon ? `<img src="${ICON_URL(item.icon)}" alt="${item.icon}">` : T("none");
+  btn.setAttribute("aria-label", item.icon ? T("iconIs", { name: item.icon }) : T("chooseIcon"));
   const sugg = suggest(S.text);
   $("#iconSuggest").innerHTML = sugg.map((n) =>
     `<button type="button" data-n="${n}" aria-label="${n}" aria-pressed="${n === item.icon}"><img src="${ICON_URL(n)}" alt=""></button>`).join("");
@@ -499,19 +499,19 @@ function openIconSheet(listItem) {
   };
 
   const body = document.createElement("div");
-  body.innerHTML = `<input type="search" placeholder="Zoek: rijst, moer, leaf…" aria-label="Zoek icoon" enterkeyhint="search">
-    <button type="button" class="none-btn">Geen icoon</button><div class="results"></div>`;
+  body.innerHTML = `<input type="search" placeholder="${T("searchPh")}" aria-label="${T("searchIcon")}" enterkeyhint="search">
+    <button type="button" class="none-btn">${T("noIcon")}</button><div class="results"></div>`;
   const input = body.querySelector("input");
   const results = body.querySelector(".results");
   body.querySelector(".none-btn").onclick = () => pick(null);
   if (listItem && S.listIcons[listItem.key] !== undefined) {
     const auto = document.createElement("button");
-    auto.type = "button"; auto.className = "none-btn"; auto.textContent = "Automatisch kiezen";
+    auto.type = "button"; auto.className = "none-btn"; auto.textContent = T("autoPick");
     auto.onclick = () => { const li = { ...S.listIcons }; delete li[listItem.key]; set({ listIcons: li }); closeSheet(); };
     body.querySelector(".none-btn").after(auto);
   } else if (!listItem && !S.iconAuto) {
     const auto = document.createElement("button");
-    auto.type = "button"; auto.className = "none-btn"; auto.textContent = "Automatisch kiezen";
+    auto.type = "button"; auto.className = "none-btn"; auto.textContent = T("autoPick");
     auto.onclick = () => { set({ iconAuto: true }); closeSheet(); };
     body.querySelector(".none-btn").after(auto);
   }
@@ -525,28 +525,28 @@ function openIconSheet(listItem) {
     const q = input.value.trim();
     if (q) {
       const r = searchIcons(q);
-      results.innerHTML = r.length ? grid(`${r.length} resultaten`, r) : `<p class="grid-label">Niets gevonden. Probeer ook Engelse woorden, zoals “jar” of “screw”.</p>`;
+      results.innerHTML = r.length ? grid(T("results", { n: r.length }), r) : `<p class="grid-label">${T("nothingFound")}</p>`;
     } else {
       const food = ICONS.filter((i) => i[1] === "Food" && outlined(i[0]) === i[0]).map((i) => i[0]);
       const i8 = food.filter((n) => n.startsWith("i8-"));
       const mdi = food.filter((n) => !n.startsWith("i8-"));
-      results.innerHTML = grid("Voorstellen", suggest(seed, 12)) + grid("Keuken", i8.length ? i8 : mdi)
-        + (i8.length ? grid("Keuken (eenvoudig)", mdi) : "") + grid("Onderdelen en klussen", PARTS.map(outlined));
+      results.innerHTML = grid(T("suggestions"), suggest(seed, 12)) + grid(T("kitchen"), i8.length ? i8 : mdi)
+        + (i8.length ? grid(T("kitchenSimple"), mdi) : "") + grid(T("parts"), PARTS.map(outlined));
     }
     results.querySelectorAll("button[data-n]").forEach((b) => (b.onclick = () => pick(b.dataset.n)));
   };
   input.addEventListener("input", debounce(show, 120));
   show();
-  openSheet(listItem ? `Icoon voor “${listItem.text}”` : "Icoon", body);
+  openSheet(listItem ? T("iconFor", { name: listItem.text }) : T("icon"), body);
 }
 
 async function openSaved() {
   const body = document.createElement("div");
-  body.innerHTML = `<p class="grid-label">Laden…</p>`;
-  openSheet("Bewaarde labels", body);
+  body.innerHTML = `<p class="grid-label">${T("loading")}</p>`;
+  openSheet(T("savedLabels"), body);
   let items = [];
   try { items = await api("/api/labels"); } catch (e) { body.innerHTML = `<p class="grid-label">${esc(e.message)}</p>`; return; }
-  if (!items.length) { body.innerHTML = `<p class="grid-label">Nog niets bewaard. Gebruik “Bewaren” onderaan.</p>`; return; }
+  if (!items.length) { body.innerHTML = `<p class="grid-label">${T("nothingSaved")}</p>`; return; }
   const list = document.createElement("div");
   list.className = "saved-list";
   body.replaceChildren(list);
@@ -554,7 +554,7 @@ async function openSaved() {
     const row = document.createElement("div");
     row.className = "saved-item";
     row.innerHTML = `<button type="button" class="thumb"></button>
-      <button type="button" class="icon-btn del" aria-label="Verwijderen"><img src="${ICON_URL("trash-can-outline")}" alt=""></button>`;
+      <button type="button" class="icon-btn del" aria-label="${T("delete")}"><img src="${ICON_URL("trash-can-outline")}" alt=""></button>`;
     const thumb = row.querySelector(".thumb");
     const d = { ...DEFAULTS, ...it.design };
     const first = d.mode === "list" ? (d.listText.split("\n").find((l) => l.trim()) || "") : d.text;
@@ -567,13 +567,13 @@ async function openSaved() {
     });
     const n = d.mode === "list" ? d.listText.split("\n").filter((l) => l.trim()).length : 1;
     const small = document.createElement("small");
-    small.textContent = `${n > 1 ? n + " labels · " : ""}${String(d.tape).replace(".", ",")} mm`;
+    small.textContent = `${n > 1 ? T("labelsCount", { n }) : ""}${fmtNum(d.tape)} mm`;
     thumb.append(small);
     thumb.onclick = () => {
       tapeTouched = true;
       S = { ...S, wrap: DEFAULTS.wrap, ...it.design }; // older designs have no wrap
       saveState(); syncUI(); render(); closeSheet();
-      toast("Label geladen");
+      toast(T("loaded"));
     };
     row.querySelector(".del").onclick = async () => {
       if (!confirmDelete(row)) return;
@@ -587,7 +587,7 @@ function confirmDelete(row) {
   if (row.dataset.armed) return true;
   row.dataset.armed = "1";
   row.querySelector(".del").style.borderColor = "var(--danger)";
-  toast("Tik nog een keer om te verwijderen");
+  toast(T("tapAgain"));
   setTimeout(() => { delete row.dataset.armed; row.querySelector(".del").style.borderColor = ""; }, 3000);
   return false;
 }
@@ -597,14 +597,14 @@ function confirmDelete(row) {
 async function doPrint() {
   // Draw again instead of using the preview: that can be a moment behind while typing.
   const st = { ...S }, items = currentItems();
-  if (!items.length) return toast("Er is nog niets om te printen", true);
+  if (!items.length) return toast(T("nothingToPrint"), true);
   const btn = $("#printBtn");
   btn.disabled = true;
-  btn.textContent = "Bezig…";
+  btn.textContent = T("busy");
   try {
     await document.fonts.ready;
     const cvs = await renderItems(items, st);
-    if (cvs.some((c) => c.iconMissing)) throw new Error("Niet geprint: een icoon kon niet worden geladen. Probeer het opnieuw.");
+    if (cvs.some((c) => c.iconMissing)) throw new Error(T("iconFailed"));
     const r = await api("/api/print", {
       method: "POST",
       body: {
@@ -612,13 +612,13 @@ async function doPrint() {
         copies: st.copies, cut_each: st.cut === "each", half_cut: st.cut === "half", chain: st.chain,
       },
     });
-    const sent = r.labels === 1 ? "Label verstuurd naar printer" : `${r.labels} labels verstuurd naar printer`;
-    toast(r.status_known ? sent : `${sent}, maar die gaf geen status. Controleer of het geprint is.`, !r.status_known);
+    const sent = r.labels === 1 ? T("sentOne") : T("sentMany", { n: r.labels });
+    toast(r.status_known ? sent : T("noStatus", { sent }), !r.status_known);
   } catch (e) {
     toast(e.message, true);
   } finally {
     btn.disabled = false;
-    btn.textContent = "Printen";
+    btn.textContent = T("print");
   }
 }
 
@@ -628,8 +628,8 @@ async function doSave() {
   if (S.mode === "list") Object.assign(design, { mode: "list", listText: S.listText, listIcons: S.listIcons });
   else Object.assign(design, { mode: "single", text: S.text, sub: S.sub, icon: S.icon, iconAuto: S.iconAuto });
   const name = S.mode === "list" ? S.listText.split("\n")[0] : S.text;
-  if (!name.trim()) return toast("Typ eerst iets", true);
-  try { await api("/api/labels", { method: "POST", body: { design, name } }); toast("Bewaard"); }
+  if (!name.trim()) return toast(T("typeFirst"), true);
+  try { await api("/api/labels", { method: "POST", body: { design, name } }); toast(T("saved")); }
   catch (e) { toast(e.message, true); }
 }
 
@@ -640,18 +640,18 @@ async function refreshStatus(verbose) {
     pill.classList.toggle("ok", !!(st.connected && st.ok));
     pill.classList.toggle("err", !st.connected || st.ok === false);
     if (!st.connected) {
-      $("#statusText").textContent = CFG.printer ? "Offline" : "Geen printer";
+      $("#statusText").textContent = CFG.printer ? T("offline") : T("noPrinter");
       printerTape = null;
       if (verbose) toast(st.error, true);
     } else {
       printerTape = st.tape_mm ? String(st.tape_mm).replace(/\.0$/, "") : null;
-      $("#statusText").textContent = st.errors?.length ? st.errors[0] : printerTape ? `${printerTape.replace(".", ",")} mm` : "Verbonden";
-      if (verbose) toast(st.errors?.length ? st.errors.join(", ") : `Verbonden · ${st.media || ""}`, !!st.errors?.length);
+      $("#statusText").textContent = st.errors?.length ? st.errors[0] : printerTape ? `${fmtNum(printerTape)} mm` : T("connected");
+      if (verbose) toast(st.errors?.length ? st.errors.join(", ") : `${T("connected")} · ${st.media || ""}`, !!st.errors?.length);
       if (printerTape && !tapeTouched && CFG.tapes[printerTape] && S.tape !== printerTape) set({ tape: printerTape });
     }
   } catch {
     pill.classList.add("err");
-    $("#statusText").textContent = "Server?";
+    $("#statusText").textContent = T("serverDown");
   }
   updateTapeHint();
 }
@@ -660,7 +660,8 @@ function updateTapeHint() {
   const h = $("#tapeHint");
   if (printerTape && CFG.tapes[printerTape] && printerTape !== S.tape) {
     h.hidden = false;
-    h.innerHTML = `<span>In de printer zit ${printerTape.replace(".", ",")} mm tape.</span><button type="button">Gebruik ${printerTape.replace(".", ",")} mm</button>`;
+    const tape = fmtNum(printerTape);
+    h.innerHTML = `<span>${T("printerHas", { tape })}</span><button type="button">${T("useTape", { tape })}</button>`;
     h.querySelector("button").onclick = () => set({ tape: printerTape });
   } else h.hidden = true;
 }
@@ -674,7 +675,7 @@ async function api(url, opts = {}) {
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
     const d = data.detail;
-    throw new Error(typeof d === "string" ? d : Array.isArray(d) ? d.map((x) => x.msg).join(", ") : `Fout ${r.status}`);
+    throw new Error(typeof d === "string" ? d : Array.isArray(d) ? d.map((x) => x.msg).join(", ") : T("error", { status: r.status }));
   }
   return data;
 }
@@ -692,17 +693,18 @@ function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 // ------------------------------------------------------------------ boot
 
 (async function boot() {
+  translatePage();
   try {
-    const [cfg, icons, nl] = await Promise.all([
+    const [cfg, icons, words] = await Promise.all([
       api("/api/config"),
       fetch("/static/vendor/icons.json" + VERSION).then((r) => r.json()),
-      fetch("/static/vendor/nl.json" + VERSION).then((r) => r.json()),
+      fetch(`/static/vendor/words-${LANG}.json${VERSION}`).then((r) => r.json()),
     ]);
-    CFG = cfg; ICONS = icons; NL = nl;
+    CFG = cfg; ICONS = icons; WORDS = words;
     ICON_NAMES = new Set(ICONS.map((i) => i[0]));
-    NL_KEYS = Object.keys(NL).sort((a, b) => b.length - a.length);
+    WORD_KEYS = Object.keys(WORDS).sort((a, b) => b.length - a.length);
   } catch (e) {
-    toast("Kon instellingen niet laden", true);
+    toast(T("configFailed"), true);
   }
   if (!CFG.tapes[S.tape]) S.tape = "12";
   buildStatic();

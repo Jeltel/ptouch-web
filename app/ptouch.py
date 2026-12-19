@@ -29,32 +29,33 @@ TAPES: dict[float, tuple[int, int]] = {
     24: (128, 0),
 }
 
+# Status texts are English; app/i18n.py translates them for the web interface.
 MEDIA_TYPES = {
-    0x00: "geen tape",
-    0x01: "gelamineerde tape",
-    0x03: "niet-gelamineerde tape",
-    0x11: "krimpkous",
-    0x17: "flexibele tape",
-    0xFF: "onbekend",
+    0x00: "no tape",
+    0x01: "laminated tape",
+    0x03: "non-laminated tape",
+    0x11: "heat-shrink tube",
+    0x17: "flexible tape",
+    0xFF: "unknown",
 }
 
 ERRORS_1 = {
-    0x01: "geen tape",
-    0x02: "tape is op",
-    0x04: "cutter vast",
-    0x08: "accu bijna leeg",
-    0x40: "printer bezet",
-    0x80: "voeding uit / te zwak",
+    0x01: "no tape",
+    0x02: "tape ran out",
+    0x04: "cutter jammed",
+    0x08: "battery low",
+    0x40: "printer busy",
+    0x80: "power off / too weak",
 }
 ERRORS_2 = {
-    0x01: "verkeerde tape geplaatst",
-    0x04: "geen tape gevonden",
-    0x10: "klep open",
-    0x20: "printkop te warm",
+    0x01: "wrong tape loaded",
+    0x04: "no tape found",
+    0x10: "cover open",
+    0x20: "print head too hot",
 }
 
 # Passing conditions: worth showing, but no reason to refuse a print job.
-WARNINGS = {"accu bijna leeg", "printer bezet"}
+WARNINGS = {"battery low", "printer busy"}
 
 
 def dots_for_tape(tape_mm: float) -> int:
@@ -65,7 +66,7 @@ def normalize_tape(tape_mm: float) -> float:
     for k in TAPES:
         if abs(k - float(tape_mm)) < 0.01:
             return k
-    raise ValueError(f"Onbekende tapebreedte: {tape_mm} mm")
+    raise ValueError(f"Unknown tape width: {tape_mm} mm")
 
 
 def mm_to_dots(mm: float) -> int:
@@ -122,7 +123,7 @@ def image_to_lines(img: Image.Image, tape_mm: float, flip: bool = False) -> list
     img = img.convert("L")
     if img.height != pins:
         raise ValueError(
-            f"Afbeelding is {img.height} px hoog, maar {tape_mm} mm tape heeft {pins} px nodig"
+            f"Image is {img.height} px high, but {tape_mm} mm tape needs {pins} px"
         )
     if flip:
         img = img.rotate(180)
@@ -152,7 +153,7 @@ class JobOptions:
 
 def build_job(images: list[Image.Image], opts: JobOptions) -> bytes:
     if not images:
-        raise ValueError("Geen labels om te printen")
+        raise ValueError("No labels to print")
     tape = normalize_tape(opts.tape_mm)
     out = bytearray()
     out += b"\x00" * 100            # invalidate
@@ -226,7 +227,7 @@ def decode_job(job: bytes) -> list[list[bytes]]:
             cur = []
             i += 1
         else:
-            raise ValueError(f"Onverwacht byte 0x{b:02x} op positie {i}")
+            raise ValueError(f"Unexpected byte 0x{b:02x} at position {i}")
     return pages
 
 
@@ -249,7 +250,7 @@ class Status:
 
 def parse_status(data: bytes) -> Status:
     if len(data) < 32 or data[0] != 0x80:
-        return Status(ok=False, errors=["Onverwacht antwoord van printer"], raw=data.hex())
+        return Status(ok=False, errors=["unexpected reply from printer"], raw=data.hex())
     errs = [m for bit, m in ERRORS_1.items() if data[8] & bit]
     errs += [m for bit, m in ERRORS_2.items() if data[9] & bit]
     width = data[10]
@@ -324,7 +325,7 @@ def query_status(host: str, port: int = 9100, timeout: float = 4.0, snmp_port: i
         s.sendall(b"\x00" * 100 + b"\x1b@" + b"\x1biS")
         data = _recv(s, 32, timeout)
     if not data:
-        return Status(ok=False, errors=["Printer gaf geen status terug"])
+        return Status(ok=False, errors=["printer returned no status"])
     return parse_status(data)
 
 

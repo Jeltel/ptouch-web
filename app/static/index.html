@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="{{lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,11 +17,11 @@
 <header class="top">
   <h1>Labels</h1>
   <button id="statusPill" class="pill" type="button"><span class="dot"></span><span id="statusText">Printer…</span></button>
-  <button id="savedBtn" class="icon-btn" type="button" aria-label="Bewaarde labels"><img src="/static/vendor/icons/bookmark-multiple-outline.svg" alt=""></button>
+  <button id="savedBtn" class="icon-btn" type="button" aria-label="Saved labels" data-i18n-attr="aria-label:savedLabels"><img src="/static/vendor/icons/bookmark-multiple-outline.svg" alt=""></button>
 </header>
 
 <div class="layout">
-<section class="preview-wrap" aria-label="Voorbeeld">
+<section class="preview-wrap" aria-label="Preview" data-i18n-attr="aria-label:preview">
   <div id="tapeHint" class="hint" hidden></div>
   <div id="preview" class="preview"></div>
   <div id="previewMeta" class="meta"></div>
@@ -30,21 +30,21 @@
 
 <main>
   <div class="seg" role="tablist" id="modeSeg">
-    <button role="tab" data-v="single" type="button">Eén label</button>
-    <button role="tab" data-v="list" type="button">Lijst</button>
+    <button role="tab" data-v="single" type="button" data-i18n="modeSingle">One label</button>
+    <button role="tab" data-v="list" type="button" data-i18n="modeList">List</button>
   </div>
 
   <div id="singleFields">
     <label class="field">
-      <span>Tekst</span>
-      <input id="text" type="text" placeholder="Kikkererwten" autocomplete="off" enterkeyhint="done">
+      <span data-i18n="text">Text</span>
+      <input id="text" type="text" placeholder="Chickpeas" data-i18n-attr="placeholder:textPh" autocomplete="off" enterkeyhint="done">
     </label>
     <label class="field">
-      <span>Tweede regel <em>optioneel</em></span>
-      <input id="sub" type="text" placeholder="gedroogd" autocomplete="off" enterkeyhint="done">
+      <span><span data-i18n="secondLine">Second line</span> <em data-i18n="optional">optional</em></span>
+      <input id="sub" type="text" placeholder="dried" data-i18n-attr="placeholder:subPh" autocomplete="off" enterkeyhint="done">
     </label>
     <div class="field">
-      <span>Icoon</span>
+      <span data-i18n="icon">Icon</span>
       <div class="icon-row">
         <button id="iconBtn" class="icon-choice" type="button"></button>
         <div id="iconSuggest" class="suggest"></div>
@@ -54,104 +54,104 @@
 
   <div id="listFields" hidden>
     <label class="field">
-      <span>Eén label per regel <em>tweede regel na een |</em></span>
-      <textarea id="listText" rows="6" placeholder="Rijst&#10;Linzen | rood&#10;Paprikapoeder | gerookt"></textarea>
+      <span><span data-i18n="onePerLine">One label per line</span> <em data-i18n="onePerLineHint">second line after a |</em></span>
+      <textarea id="listText" rows="6" placeholder="Rice&#10;Lentils | red&#10;Paprika | smoked" data-i18n-attr="placeholder:listPh"></textarea>
     </label>
     <div id="listIconField" class="field" hidden>
-      <span>Iconen <em>tik op een regel om het icoon te wijzigen</em></span>
+      <span><span data-i18n="icons">Icons</span> <em data-i18n="iconsHint">tap a line to change its icon</em></span>
       <div id="listIconRows" class="list-icons"></div>
     </div>
   </div>
 
   <div class="field">
-    <span>Tape</span>
+    <span data-i18n="tape">Tape</span>
     <div class="chips" id="tapeChips"></div>
   </div>
 
   <div class="field">
-    <span>Lengte</span>
+    <span data-i18n="length">Length</span>
     <div class="chips" id="lenChips">
-      <button data-v="auto" type="button">Past op tekst</button>
-      <button data-v="equal" type="button" class="list-only">Allemaal gelijk</button>
-      <button data-v="fixed" type="button">Vast</button>
+      <button data-v="auto" type="button" data-i18n="lenAuto">Fit to text</button>
+      <button data-v="equal" type="button" class="list-only" data-i18n="lenEqual">All the same</button>
+      <button data-v="fixed" type="button" data-i18n="lenFixed">Fixed</button>
     </div>
     <div class="stepper-row" id="lenFixedRow" hidden>
-      <button type="button" class="step" data-d="-5" aria-label="5 mm korter">−</button>
+      <button type="button" class="step" data-d="-5" aria-label="5 mm shorter" data-i18n-attr="aria-label:shorter5">−</button>
       <input id="lenMm" type="number" inputmode="numeric" min="15" max="300" step="1">
       <span class="unit">mm</span>
-      <button type="button" class="step" data-d="5" aria-label="5 mm langer">+</button>
+      <button type="button" class="step" data-d="5" aria-label="5 mm longer" data-i18n-attr="aria-label:longer5">+</button>
     </div>
   </div>
 
   <div class="field">
-    <span>Tekst over twee regels <em>automatisch: alleen als de letters dan groter worden</em></span>
+    <span><span data-i18n="wrap">Text on two lines</span> <em data-i18n="wrapHint">automatic: only when that makes the letters bigger</em></span>
     <div class="chips" id="wrapChips">
-      <button data-v="auto" type="button">Automatisch</button>
-      <button data-v="always" type="button">Altijd</button>
-      <button data-v="never" type="button">Nooit</button>
+      <button data-v="auto" type="button" data-i18n="auto">Automatic</button>
+      <button data-v="always" type="button" data-i18n="always">Always</button>
+      <button data-v="never" type="button" data-i18n="never">Never</button>
     </div>
   </div>
 
   <div class="field">
-    <span>Kader</span>
+    <span data-i18n="frame">Frame</span>
     <div class="frames" id="frameChips"></div>
-    <label class="toggle"><input type="checkbox" id="divider"><span>Lijn tussen icoon en tekst</span></label>
+    <label class="toggle"><input type="checkbox" id="divider"><span data-i18n="divider">Line between icon and text</span></label>
   </div>
 
   <details class="more">
-    <summary>Meer opmaak</summary>
+    <summary data-i18n="moreStyle">More styling</summary>
     <div class="field">
-      <span>Lettertype</span>
+      <span data-i18n="font">Font</span>
       <div class="chips" id="fontChips">
-        <button data-v="inter" type="button" style="font-family:LInter">Strak</button>
-        <button data-v="nunito" type="button" style="font-family:LNunito">Rond</button>
+        <button data-v="inter" type="button" style="font-family:LInter" data-i18n="fontInter">Clean</button>
+        <button data-v="nunito" type="button" style="font-family:LNunito" data-i18n="fontNunito">Rounded</button>
       </div>
     </div>
     <div class="field">
-      <span>Dikte</span>
+      <span data-i18n="weight">Weight</span>
       <div class="chips" id="weightChips">
-        <button data-v="500" type="button">Normaal</button>
-        <button data-v="700" type="button">Vet</button>
-        <button data-v="800" type="button">Extra vet</button>
+        <button data-v="500" type="button" data-i18n="w500">Regular</button>
+        <button data-v="700" type="button" data-i18n="w700">Bold</button>
+        <button data-v="800" type="button" data-i18n="w800">Extra bold</button>
       </div>
     </div>
     <div class="field">
-      <span>Uitlijning</span>
+      <span data-i18n="align">Alignment</span>
       <div class="chips" id="alignChips">
-        <button data-v="icon-left" type="button">Icoon links, tekst midden</button>
-        <button data-v="center" type="button">Alles in het midden</button>
-        <button data-v="left" type="button">Alles links</button>
+        <button data-v="icon-left" type="button" data-i18n="alignIconLeft">Icon left, text centred</button>
+        <button data-v="center" type="button" data-i18n="alignCenter">Everything centred</button>
+        <button data-v="left" type="button" data-i18n="alignLeft">Everything left</button>
       </div>
     </div>
     <div class="field">
-      <span>Snijden</span>
+      <span data-i18n="cut">Cutting</span>
       <div class="chips" id="cutChips">
-        <button data-v="each" type="button">Elk label los</button>
-        <button data-v="half" type="button">Halve snede</button>
+        <button data-v="each" type="button" data-i18n="cutEach">Cut each label</button>
+        <button data-v="half" type="button" data-i18n="cutHalf">Half cut</button>
       </div>
-      <label class="toggle"><input type="checkbox" id="chain"><span>Tape sparen (laatste label pas bij volgende print afsnijden)</span></label>
+      <label class="toggle"><input type="checkbox" id="chain"><span data-i18n="chain">Save tape (cut the last label at the next print)</span></label>
     </div>
   </details>
-  <p class="credit">Keukeniconen door <a href="https://icons8.com" target="_blank" rel="noopener">Icons8</a></p>
+  <p class="credit" data-i18n-html="credit">Kitchen icons by <a href="https://icons8.com" target="_blank" rel="noopener">Icons8</a></p>
 </main>
 </div>
 
 <footer class="bar">
-  <button id="saveBtn" class="ghost" type="button">Bewaren</button>
+  <button id="saveBtn" class="ghost" type="button" data-i18n="save">Save</button>
   <div class="copies">
-    <button type="button" id="copMinus" aria-label="Minder">−</button>
+    <button type="button" id="copMinus" aria-label="Fewer" data-i18n-attr="aria-label:fewer">−</button>
     <span id="copies">1×</span>
-    <button type="button" id="copPlus" aria-label="Meer">+</button>
+    <button type="button" id="copPlus" aria-label="More" data-i18n-attr="aria-label:more">+</button>
   </div>
-  <button id="printBtn" class="primary" type="button">Printen</button>
+  <button id="printBtn" class="primary" type="button" data-i18n="print">Print</button>
 </footer>
 
 <div id="sheet" class="sheet" hidden>
   <div class="sheet-bg" data-close></div>
   <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="sheet-head">
-      <h2 id="sheetTitle">Icoon</h2>
-      <button class="icon-btn" type="button" data-close aria-label="Sluiten"><img src="/static/vendor/icons/close.svg" alt=""></button>
+      <h2 id="sheetTitle">Icon</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close" data-i18n-attr="aria-label:close"><img src="/static/vendor/icons/close.svg" alt=""></button>
     </div>
     <div id="sheetBody"></div>
   </div>
@@ -159,6 +159,7 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+<script src="/static/i18n.js?v={{version}}"></script>
 <script src="/static/app.js?v={{version}}"></script>
 </body>
 </html>

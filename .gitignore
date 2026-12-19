@@ -1,13 +1,13 @@
-# Eigen gegevens en instellingen
+# Your own data and settings
 data/
 .env
 docker-compose.override.yaml
 
-# Icons8-iconen mogen niet verspreid worden: zet je eigen download in iconen/
+# Icons8 icons may not be redistributed: put your own download in iconen/
 iconen/*
 !iconen/.gitkeep
 
-# Wordt bij het bouwen gemaakt
+# Generated during the build
 app/static/vendor/
 fake-prints/
 __pycache__/

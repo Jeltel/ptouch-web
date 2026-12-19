@@ -1,4 +1,4 @@
-"""Copy Material Design Icons, Icons8 PNGs + fonts into app/static/vendor and build a search index.
+"""Copy Material Design Icons, Icons8 PNGs + fonts into app/static/vendor and build search indexes (en, nl).
 
 Usage: python tools/build_assets.py <node_modules dir> [<dir with Icons8 zips/PNGs>]
 """
@@ -19,7 +19,7 @@ VARIANT = re.compile(r"-(off|alert|check|clock|cog|edit|lock|minus|plus|refresh|
 # Dutch search words -> icon names, best one first. Leave out "-outline":
 # the outline version is put first automatically when there is one.
 NL = {
-    # keuken
+    # kitchen
     "zout": "shaker", "peper": "shaker chili-mild", "paprika": "chili-mild",
     "chili": "chili-hot chili-medium chili-mild", "cayenne": "chili-hot", "sambal": "chili-hot",
     "kerrie": "chili-medium bowl-mix", "curry": "chili-medium bowl-mix", "specerij": "shaker leaf",
@@ -59,7 +59,7 @@ NL = {
     "drank": "bottle-soda glass-cocktail", "frisdrank": "bottle-soda", "water": "water cup-water",
     "hond": "dog bone", "kat": "cat paw", "hondenvoer": "bone dog paw", "kattenvoer": "cat fish paw",
     "brokken": "paw bone",
-    # onderdelen / klussen
+    # parts / DIY
     "moer": "nut", "moeren": "nut", "bout": "screw-machine-flat-top screw-lag nut",
     "bouten": "screw-machine-flat-top screw-lag nut", "schroef": "screw-flat-top screw-round-top screw-lag",
     "schroeven": "screw-flat-top screw-round-top screw-lag", "spijker": "nail hammer",
@@ -82,6 +82,64 @@ NL = {
     "medicijnen": "pill medical-bag", "pleisters": "bandage", "ehbo": "medical-bag bandage",
     "reserve": "package-variant archive", "diversen": "package-variant archive",
     "overig": "package-variant archive",
+}
+
+
+# English search words -> icon names. Many English words already find their icon through the
+# icon names and aliases themselves, so this only covers words whose icon is named differently.
+EN = {
+    # kitchen
+    "salt": "shaker", "pepper": "shaker chili-mild", "paprika": "chili-mild", "chili": "chili-hot chili-medium chili-mild",
+    "cayenne": "chili-hot", "curry": "chili-medium bowl-mix", "spice": "shaker leaf", "spices": "shaker leaf",
+    "herbs": "leaf sprout grass", "basil": "leaf", "oregano": "leaf", "thyme": "leaf", "rosemary": "leaf",
+    "parsley": "leaf", "mint": "leaf", "bay leaves": "leaf", "cinnamon": "shaker leaf", "eggs": "egg egg-fried",
+    "flour": "barley", "wheat": "barley", "oats": "barley bowl-mix", "oatmeal": "barley bowl-mix",
+    "porridge": "bowl-mix barley", "muesli": "bowl-mix barley", "granola": "bowl-mix barley", "cereal": "bowl-mix barley",
+    "breakfast": "bowl-mix coffee", "noodles": "noodles", "spaghetti": "pasta", "macaroni": "pasta",
+    "couscous": "bowl", "quinoa": "seed bowl", "lentils": "seed bowl", "beans": "seed", "chickpeas": "seed bowl",
+    "peas": "seed", "seeds": "seed sprout", "sesame": "seed", "poppy seeds": "seed", "sunflower seeds": "flower seed",
+    "ginger": "sprout leaf", "garlic": "sprout leaf", "nuts": "peanut", "peanuts": "peanut",
+    "peanut butter": "peanut", "almonds": "peanut seed", "cashews": "peanut", "walnuts": "peanut",
+    "sugar": "spoon-sugar cube", "icing sugar": "spoon-sugar cupcake", "sweets": "candy candycane",
+    "candy": "candy candycane", "chocolate": "candy cookie", "cocoa": "coffee candy", "biscuits": "cookie",
+    "cookies": "cookie", "cake": "cake-variant cake-layered", "baking powder": "cupcake muffin",
+    "baking soda": "cupcake muffin", "baking": "cake-variant muffin", "vanilla": "cupcake", "yeast": "bread-slice",
+    "bread": "bread-slice baguette", "crackers": "cookie", "croissant": "food-croissant", "coffee": "coffee coffee-maker",
+    "tea": "tea kettle", "milk": "cow cup", "milk powder": "cow cup", "butter": "cheese",
+    "oil": "bottle-tonic water", "olive oil": "bottle-tonic water", "vinegar": "bottle-tonic",
+    "sauce": "bottle-tonic soy-sauce", "ketchup": "bottle-tonic", "syrup": "bottle-tonic", "honey": "beehive bee",
+    "jam": "fruit-cherries food-apple", "carrots": "carrot", "apple": "food-apple", "apples": "food-apple",
+    "lemon": "fruit-citrus", "lime": "fruit-citrus", "orange": "fruit-citrus", "grapes": "fruit-grapes",
+    "raisins": "fruit-grapes", "melon": "fruit-watermelon", "pineapple": "fruit-pineapple",
+    "cherries": "fruit-cherries", "pears": "fruit-pear", "fruit": "food-apple fruit-grapes fruit-cherries",
+    "vegetables": "carrot leek corn", "veg": "carrot leek corn", "salad": "leaf bowl-mix",
+    "mushrooms": "mushroom", "meat": "food-steak", "mince": "food-steak hamburger", "steak": "food-steak",
+    "chicken": "food-drumstick", "turkey": "food-turkey", "fish": "fish", "sausages": "sausage",
+    "soup": "pot-steam bowl", "stock": "pot-steam", "fries": "french-fries", "chips": "french-fries",
+    "ice cream": "ice-cream ice-pop", "frozen": "snowflake fridge", "freezer": "snowflake fridge",
+    "fridge": "fridge", "beer": "beer glass-mug-variant", "wine": "glass-wine bottle-wine",
+    "drinks": "bottle-soda glass-cocktail", "soda": "bottle-soda", "water": "water cup-water",
+    "dog food": "bone dog paw", "cat food": "cat fish paw", "pet food": "paw bone",
+    # parts / DIY
+    "nuts and bolts": "nut screw-machine-flat-top", "bolt": "screw-machine-flat-top screw-lag nut",
+    "bolts": "screw-machine-flat-top screw-lag nut", "screw": "screw-flat-top screw-round-top screw-lag",
+    "screws": "screw-flat-top screw-round-top screw-lag", "nails": "nail hammer",
+    "wall plugs": "screw-round-top tools", "anchors": "screw-round-top tools", "drill": "tools screwdriver",
+    "drill bits": "tools screwdriver", "tools": "tools toolbox", "spanner": "wrench", "chisel": "tools",
+    "measuring": "tape-measure ruler", "magnets": "magnet", "cable": "power-plug usb", "cables": "power-plug usb",
+    "usb": "usb-flash-drive usb", "plug": "power-plug", "power": "power-plug lightning-bolt",
+    "electrical": "lightning-bolt power-plug", "lamp": "lightbulb", "bulbs": "lightbulb", "led": "led-on led-strip",
+    "batteries": "battery", "resistors": "resistor", "capacitors": "chip", "diodes": "led-on",
+    "electronics": "chip resistor", "sd card": "sd micro-sd", "memory": "memory sd", "needles": "needle",
+    "thread": "needle", "sewing": "needle", "yarn": "sheep needle", "wool": "sheep needle",
+    "buttons": "radiobox-marked", "scissors": "content-cut", "glue": "bottle-tonic", "tape": "paper-roll",
+    "paint": "format-paint bucket palette", "brushes": "brush", "pens": "pen", "pencils": "pencil",
+    "paper": "file paper-roll", "rubber bands": "circle", "hooks": "hook", "chain": "link", "lock": "lock",
+    "keys": "key key-chain", "plants": "sprout flower", "garden": "watering-can shovel flower",
+    "flowers": "flower flower-tulip", "cleaning": "spray-bottle bucket", "medicine": "pill medical-bag",
+    "plasters": "bandage", "band-aids": "bandage", "first aid": "medical-bag bandage",
+    "spare": "package-variant archive", "spares": "package-variant archive", "misc": "package-variant archive",
+    "other": "package-variant archive",
 }
 
 
@@ -136,6 +194,28 @@ NL8 = {
     "sushi": "sushi", "pizza": "pizza", "hamburger": "hamburger", "friet": "french-fries",
     "patat": "french-fries", "taco": "taco", "dumplings": "dumplings dim-sum", "ijs": "ice-cream-cone",
     "lunch": "lunchbox tiffin", "broodtrommel": "lunchbox", "bbq": "barbecue", "barbecue": "barbecue",
+}
+
+
+# English words -> Icons8 names, for words that differ from the Icons8 name.
+EN8 = {
+    "salt": "salt-shaker sodium", "pepper": "spice", "spices": "spice", "herbs": "spice", "curry": "spice",
+    "rice": "rice-bowl", "sugar": "sugar spoon-of-sugar sugar-cubes sugar-cube", "sugar cubes": "sugar-cubes sugar-cube",
+    "icing sugar": "sugar spoon-of-sugar", "flour": "flour", "wheat": "flour", "cinnamon": "cinnamon-sticks cinnamon-roll",
+    "chili": "chili-pepper", "cayenne": "chili-pepper", "oil": "olive-oil", "olive oil": "olive-oil",
+    "pasta": "spaghetti", "macaroni": "spaghetti", "oats": "porridge", "oatmeal": "porridge", "muesli": "porridge",
+    "coffee": "coffee-beans coffee-bean", "milk": "milk-bottle", "yoghurt": "yogurt", "eggs": "eggs sunny-side-up-eggs",
+    "egg": "eggs sunny-side-up-eggs", "omelette": "omlette", "peanut butter": "peanuts", "nuts": "nut hazelnut brazil-nut",
+    "mayo": "mayonnaise", "soy sauce": "soy sauce", "beans": "soy", "canned": "tin-can", "tins": "tin-can",
+    "cans": "tin-can", "toast": "the-toast", "wraps": "wrap", "tortillas": "wrap", "crisps": "nachos",
+    "jam": "jelly", "biscuits": "cookies cookie", "cookies": "cookies cookie", "chocolate": "chocolate-bar",
+    "donut": "doughnut", "carrots": "carrot", "tomatoes": "tomato", "potatoes": "potato", "salad": "salad lettuce",
+    "olives": "olive", "vegetables": "healthy-food vegetarian-food", "apple": "apple-fruit", "apples": "apple-fruit",
+    "pears": "pear", "lemon": "citrus", "lime": "citrus", "juice": "orange-juice", "bananas": "banana",
+    "strawberries": "strawberry", "raspberries": "raspberry", "cherries": "cherry", "raisins": "grapes",
+    "fruit": "healthy-food", "mince": "meat", "lamb": "rack-of-lamb", "chicken": "poultry-leg",
+    "fish": "whole-fish fish-fillet dressed-fish", "salmon": "fish-fillet", "prawns": "prawn", "shrimp": "prawn",
+    "fries": "french-fries", "chips": "french-fries", "ice cream": "ice-cream-cone", "bbq": "barbecue",
 }
 
 
@@ -201,23 +281,26 @@ def main(node_modules: str, icons8: Path | None = None) -> None:
     names = {row[0] for row in index}
     (OUT / "icons.json").write_text(json.dumps(index, separators=(",", ":")))
 
-    missing = sorted({n for v in NL.values() for n in v.split() if n not in names and n + "-outline" not in names})
-    if missing:
-        print("Let op, iconen niet gevonden:", ", ".join(missing))
-    i8 = {k: [f"i8-{n}" for n in v.split() if f"i8-{n}" in names] for k, v in NL8.items()}
-    if any(n.startswith("i8-") for n in names):
-        missing8 = sorted({n for v in NL8.values() for n in v.split() if f"i8-{n}" not in names})
-        if missing8:
-            print("Let op, Icons8-iconen niet gevonden:", ", ".join(missing8))
-    nl = {k: i8.get(k, []) + with_outline(NL.get(k, ""), names) for k in {**NL, **NL8}}
-    (OUT / "nl.json").write_text(json.dumps({k: v for k, v in nl.items() if v}, ensure_ascii=False))
+    for lang, words, words8 in (("nl", NL, NL8), ("en", EN, EN8)):
+        missing = sorted({n for v in words.values() for n in v.split() if n not in names and n + "-outline" not in names})
+        if missing:
+            print(f"Warning ({lang}), icons not found:", ", ".join(missing))
+        i8 = {k: [f"i8-{n}" for n in v.split() if f"i8-{n}" in names] for k, v in words8.items()}
+        if any(n.startswith("i8-") for n in names):
+            missing8 = sorted({n for v in words8.values() for n in v.split() if f"i8-{n}" not in names})
+            if missing8:
+                print(f"Warning ({lang}), Icons8 icons not found:", ", ".join(missing8))
+        found = {k: i8.get(k, []) + with_outline(words.get(k, ""), names) for k in {**words, **words8}}
+        found = {k: v for k, v in found.items() if v}
+        (OUT / f"words-{lang}.json").write_text(json.dumps(found, ensure_ascii=False))
+        print(f"{len(found)} search words ({lang})")
 
     for fam in ("inter", "nunito"):
         for w in (500, 700, 800):
             src = nm / "@fontsource" / fam / "files" / f"{fam}-latin-{w}-normal.woff2"
             shutil.copy(src, OUT / "fonts" / src.name)
     n8 = sum(row[0].startswith("i8-") for row in index)
-    print(f"{len(index)} iconen (waarvan {n8} van Icons8), {len(nl)} Nederlandse zoekwoorden")
+    print(f"{len(index)} icons ({n8} from Icons8)")
 
 
 if __name__ == "__main__":

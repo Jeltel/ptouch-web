@@ -6,10 +6,11 @@ services:
     ports:
       - "8080:8080"
     environment:
-      # Zet deze waarden in een bestand .env (kopieer .env.example)
-      PRINTER_HOST: "${PRINTER_HOST:-}"      # IP-adres van je PT-P750W
+      # Put these values in a file called .env (copy .env.example)
+      PRINTER_HOST: "${PRINTER_HOST:-}"      # IP address of your PT-P750W
       PRINTER_PORT: "${PRINTER_PORT:-9100}"
-      MARGIN_DOTS: "${MARGIN_DOTS:-14}"      # witruimte voor/na elk label (14 = ca. 2 mm)
-      FLIP: "${FLIP:-0}"                     # 1 als de labels ondersteboven uit de printer komen
+      MARGIN_DOTS: "${MARGIN_DOTS:-14}"      # blank space before/after each label (14 = about 2 mm)
+      FLIP: "${FLIP:-0}"                     # 1 if labels come out upside down
+      LANGUAGE: "${LANGUAGE:-en}"            # en (English) or nl (Dutch)
     volumes:
-      - ./data:/data                         # bewaarde labels
+      - ./data:/data                         # saved labels

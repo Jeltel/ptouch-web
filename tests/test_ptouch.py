@@ -54,10 +54,10 @@ def test_parse_status():
     data[10] = 18
     data[11] = 0x01
     st = ptouch.parse_status(bytes(data))
-    assert st.ok and st.tape_mm == 18.0 and st.media == "gelamineerde tape"
+    assert st.ok and st.tape_mm == 18.0 and st.media == "laminated tape"
     data[9] = 0x10
     st = ptouch.parse_status(bytes(data))
-    assert not st.ok and "klep open" in st.errors
+    assert not st.ok and "cover open" in st.errors
 
 
 def test_status_over_tcp():
@@ -98,5 +98,5 @@ def test_status_over_snmp():
 
     threading.Thread(target=fake_snmp, daemon=True).start()
     st = ptouch.query_status("127.0.0.1", port=1, snmp_port=srv.getsockname()[1])
-    assert st.ok and st.tape_mm == 9.0 and st.media == "gelamineerde tape"
+    assert st.ok and st.tape_mm == 9.0 and st.media == "laminated tape"
     srv.close()

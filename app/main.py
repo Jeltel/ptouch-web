@@ -17,7 +17,8 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import BaseModel, Field
 
-from . import ptouch
+from . import i18n, ptouch
+from .i18n import t
 
 PRINTER_HOST = os.environ.get("PRINTER_HOST", "").strip()
 PRINTER_PORT = int(os.environ.get("PRINTER_PORT", "9100"))
@@ -42,19 +43,20 @@ def config():
         "dpi": ptouch.DPI,
         "margin_dots": MARGIN_DOTS,
         "tapes": {str(k): v[0] for k, v in ptouch.TAPES.items()},
+        "language": i18n.LANG,
     }
 
 
 @app.get("/api/status")
 def status():
     if not PRINTER_HOST:
-        return {"connected": False, "error": "Geen printer ingesteld (PRINTER_HOST)"}
+        return {"connected": False, "error": t("no_printer")}
     try:
         st = ptouch.query_status(PRINTER_HOST, PRINTER_PORT)
     except OSError as e:
-        return {"connected": False, "error": f"Printer niet bereikbaar: {e}"}
-    return {"connected": True, "ok": st.ok, "tape_mm": st.tape_mm, "media": st.media,
-            "errors": st.errors}
+        return {"connected": False, "error": t("unreachable", error=e)}
+    return {"connected": True, "ok": st.ok, "tape_mm": st.tape_mm, "media": i18n.status(st.media),
+            "errors": _texts(st.errors)}
 
 
 # ---------------------------------------------------------------- printing
@@ -98,29 +100,28 @@ def print_labels(job: PrintJob):
     if job.dry_run:
         return {"printed": False, "labels": len(images), "bytes": len(data)}
     if not PRINTER_HOST:
-        raise HTTPException(400, "Geen printer ingesteld. Zet PRINTER_HOST in docker-compose.yaml.")
+        raise HTTPException(400, t("no_printer_print"))
 
     with _print_lock:
         before = ptouch.snmp_status(PRINTER_HOST)
         if before and before.blocking:
-            raise HTTPException(409, "Niet geprint. Printer meldt: " + ", ".join(before.blocking))
+            raise HTTPException(409, t("not_printed", errors=", ".join(_texts(before.blocking))))
         if before and before.tape_mm and before.tape_mm != tape:
-            raise HTTPException(409, f"Niet geprint. In de printer zit {_mm(before.tape_mm)} mm tape, "
-                                     f"maar het label is voor {_mm(tape)} mm")
+            raise HTTPException(409, t("wrong_tape", have=i18n.mm(before.tape_mm), want=i18n.mm(tape)))
         try:
             reply = ptouch.send_job(PRINTER_HOST, data, PRINTER_PORT)
         except OSError as e:
-            raise HTTPException(502, f"Printer niet bereikbaar: {e}")
+            raise HTTPException(502, t("unreachable", error=e))
         # The printer usually stays silent on the print port, so ask again over SNMP.
         after = ptouch.snmp_status(PRINTER_HOST)
     errors = [e for st in (reply, after) if st for e in st.blocking]
     if errors:
-        raise HTTPException(409, "Wel verstuurd, maar de printer meldt: " + ", ".join(dict.fromkeys(errors)))
+        raise HTTPException(409, t("sent_but", errors=", ".join(_texts(dict.fromkeys(errors)))))
     return {"printed": True, "status_known": bool(reply or after), "labels": len(images), "bytes": len(data)}
 
 
-def _mm(tape: float) -> str:
-    return f"{tape:g}".replace(".", ",")
+def _texts(errors) -> list[str]:
+    return [i18n.status(e) for e in errors]
 
 
 # ---------------------------------------------------------------- saved designs
@@ -138,13 +139,13 @@ def _load() -> list[dict]:
     try:
         items = json.loads(p.read_text(encoding="utf-8"))
         if not isinstance(items, list):
-            raise ValueError("geen lijst")
+            raise ValueError("not a list")
         return items
     except ValueError:  # also covers JSONDecodeError and UnicodeDecodeError
         # Move it aside, so that the next save can't overwrite what may still be recoverable.
-        aside = p.with_name(f"labels.kapot-{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4]}.json")
+        aside = p.with_name(f"labels.broken-{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4]}.json")
         p.replace(aside)
-        raise HTTPException(500, f"De bewaarde labels waren onleesbaar. Het bestand is apart gezet als {aside.name}")
+        raise HTTPException(500, t("store_broken", name=aside.name))
 
 
 def _save(items: list[dict]) -> None:
@@ -170,7 +171,7 @@ def add_label(d: Design):
     with _store_lock:
         items = _load()
         if len(items) >= MAX_SAVED:
-            raise HTTPException(409, f"Er zijn al {MAX_SAVED} labels bewaard. Verwijder er eerst een.")
+            raise HTTPException(409, t("store_full", max=MAX_SAVED))
         item = {"id": uuid.uuid4().hex[:10], "name": d.name, "design": d.design,
                 "saved": int(time.time())}
         items.insert(0, item)
@@ -191,7 +192,8 @@ def delete_label(label_id: str):
 def _asset_version() -> str:
     """Changes whenever a file does that is requested with ?v=..., so browsers may cache those forever."""
     h = hashlib.sha256()
-    for name in ("app.js", "style.css", "vendor/icons.json", "vendor/nl.json"):
+    for name in ("app.js", "i18n.js", "style.css", "vendor/icons.json", "vendor/words-en.json",
+                 "vendor/words-nl.json"):
         p = STATIC / name
         if p.exists():
             h.update(p.read_bytes())
@@ -216,7 +218,8 @@ class CachedStatic(StaticFiles):
 
 @app.get("/")
 def index():
-    html = (STATIC / "index.html").read_text(encoding="utf-8").replace("{{version}}", ASSET_VERSION)
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    html = html.replace("{{version}}", ASSET_VERSION).replace("{{lang}}", i18n.LANG)
     return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
 
