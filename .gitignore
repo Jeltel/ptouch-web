@@ -3,9 +3,9 @@ data/
 .env
 docker-compose.override.yaml
 
-# Icons8 icons may not be redistributed: put your own download in iconen/
-iconen/*
-!iconen/.gitkeep
+# Icons8 icons may not be redistributed: put your own download in icons/
+icons/*
+!icons/.gitkeep
 
 # Generated during the build
 app/static/vendor/

@@ -78,16 +78,16 @@ Saved labels are stored in `./data/labels.json` (at most 500). If that file can'
 
 ## Adding kitchen icons from Icons8
 
-The `iconen/` folder is empty in this repository: Icons8 icons may not be redistributed, so you download them yourself. The app works fine without them, using only the Material Design Icons.
+The `icons/` folder is empty in this repository: Icons8 icons may not be redistributed, so you download them yourself. The app works fine without them, using only the Material Design Icons.
 
 The kitchen icons come from [Icons8](https://icons8.com). Their free licence allows PNGs up to 100 px with a link to icons8.com, which the app shows at the bottom. You can download up to 200 per day.
 
 1. On icons8.com, choose icons in a black line style (no colour: every colour becomes black or white on the label). Stick to one style as much as you can.
 2. Download them as PNG, 100 px. You can leave the zip as it is.
-3. Put the zip (or loose `icons8-…-100.png` files) in the `iconen/` folder.
+3. Put the zip (or loose `icons8-…-100.png` files) in the `icons/` folder.
 4. Rebuild: `docker compose up -d --build`.
 
-The app takes the largest version of each icon and puts the Icons8 icons at the top under "Kitchen". Which words lead to which icon is set in `EN8` (English) and `NL8` (Dutch) in `tools/build_assets.py`; during the build the script reports names listed there that it can't find. The `iconen/` folder must exist, even when empty.
+The app takes the largest version of each icon and puts the Icons8 icons at the top under "Kitchen". Which words lead to which icon is set in `EN8` (English) and `NL8` (Dutch) in `tools/build_assets.py`; during the build the script reports names listed there that it can't find. The `icons/` folder must exist, even when empty.
 
 ## Good to know
 
@@ -114,7 +114,7 @@ python -m tools.fake_printer 12        # fake printer on port 9100, saves labels
 - `app/main.py`: the FastAPI server; `app/i18n.py` holds the server's texts
 - `app/static/`: the web interface (vanilla JS); labels are drawn in the browser and sent to the server as 1-bit PNGs. The interface texts are in `app/static/i18n.js`
 - Icon search words: `EN`/`EN8` and `NL`/`NL8` in `tools/build_assets.py`
-- Icons: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0) and [Icons8](https://icons8.com) (free licence with a link, downloaded yourself into `iconen/`). Fonts: Inter and Nunito (OFL).
+- Icons: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0) and [Icons8](https://icons8.com) (free licence with a link, downloaded yourself into `icons/`). Fonts: Inter and Nunito (OFL).
 
 ## Licence
 

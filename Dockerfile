@@ -7,9 +7,9 @@ RUN npm init -y >/dev/null && npm install --no-audit --no-fund @mdi/svg@7 @fonts
 FROM python:3.12-slim AS vendor
 WORKDIR /srv
 COPY tools/build_assets.py ./tools/
-COPY iconen/ ./iconen/
+COPY icons/ ./icons/
 COPY --from=assets /build/node_modules /node_modules
-RUN python tools/build_assets.py /node_modules iconen
+RUN python tools/build_assets.py /node_modules icons
 
 # 3) the app itself
 FROM python:3.12-slim

@@ -78,16 +78,16 @@ Bewaarde labels staan in `./data/labels.json` (maximaal 500). Is dat bestand onl
 
 ## Keukeniconen van Icons8 toevoegen
 
-De map `iconen/` is in deze repository leeg: de iconen van Icons8 mogen niet verspreid worden, dus die download je zelf. Zonder die iconen werkt de app gewoon, met alleen de Material Design Icons.
+De map `icons/` is in deze repository leeg: de iconen van Icons8 mogen niet verspreid worden, dus die download je zelf. Zonder die iconen werkt de app gewoon, met alleen de Material Design Icons.
 
 De keukeniconen komen van [Icons8](https://icons8.com). Gratis mag dat als PNG tot 100 px, met een link naar icons8.com; die staat onderaan in de app. Je kunt er maximaal 200 per dag downloaden.
 
 1. Kies op icons8.com iconen in een zwarte lijnstijl (geen kleur: elke kleur wordt op het label zwart of wit). Houd zoveel mogelijk dezelfde stijl aan.
 2. Download ze als PNG, 100 px. De zip mag je zo laten.
-3. Zet de zip (of losse `icons8-…-100.png`-bestanden) in de map `iconen/`.
+3. Zet de zip (of losse `icons8-…-100.png`-bestanden) in de map `icons/`.
 4. Bouw opnieuw: `docker compose up -d --build`.
 
-De app neemt per icoon de grootste versie en zet de Icons8-iconen bovenaan bij "Keuken". Welke woorden bij welk icoon horen, staat in `NL8` (Nederlands) en `EN8` (Engels) in `tools/build_assets.py`; bij het bouwen meldt het script namen die daar genoemd worden maar niet gevonden zijn. De map `iconen/` moet bestaan, ook als hij leeg is.
+De app neemt per icoon de grootste versie en zet de Icons8-iconen bovenaan bij "Keuken". Welke woorden bij welk icoon horen, staat in `NL8` (Nederlands) en `EN8` (Engels) in `tools/build_assets.py`; bij het bouwen meldt het script namen die daar genoemd worden maar niet gevonden zijn. De map `icons/` moet bestaan, ook als hij leeg is.
 
 ## Goed om te weten
 
@@ -114,7 +114,7 @@ python -m tools.fake_printer 12        # nep-printer op poort 9100, slaat labels
 - `app/main.py`: de FastAPI-server; `app/i18n.py` bevat de teksten van de server
 - `app/static/`: de webinterface (vanilla JS); de labels worden in de browser getekend en als 1-bit PNG naar de server gestuurd. De teksten staan in `app/static/i18n.js`
 - Zoekwoorden voor iconen: `NL`/`NL8` en `EN`/`EN8` in `tools/build_assets.py`
-- Iconen: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0) en [Icons8](https://icons8.com) (gratis licentie met link, zelf gedownload in `iconen/`). Lettertypes: Inter en Nunito (OFL).
+- Iconen: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0) en [Icons8](https://icons8.com) (gratis licentie met link, zelf gedownload in `icons/`). Lettertypes: Inter en Nunito (OFL).
 
 ## Licentie
 
