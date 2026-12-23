@@ -2,7 +2,6 @@
 
 const $ = (s) => document.querySelector(s);
 const VERSION = new URL(document.currentScript.src).search; // "?v=...", filled in by the server
-const DPMM = 180 / 25.4;
 const WIDE = window.matchMedia("(min-width: 900px)"); // keep in sync with style.css
 const ICON_URL = (n) => `/static/vendor/icons/${n}.${n.startsWith("i8-") ? "png" : "svg"}`; // i8- = Icons8 (PNG)
 const TAPE_ORDER = ["3.5", "6", "9", "12", "18", "24"];
@@ -23,6 +22,7 @@ const DEFAULTS = {
   mode: "single", tape: "12", text: "", sub: "", icon: null, iconAuto: true,
   frame: "rounded", divider: true, font: "inter", weight: 700, size: 0.86, align: "icon-left",
   lenMode: "auto", lenMm: 60, wrap: "auto", listText: "", listIcons: {}, cut: "each", chain: false, copies: 1,
+  printer: "brother", ltFlip: false,
 };
 const STYLE_KEYS = ["tape", "frame", "divider", "font", "weight", "size", "align", "lenMode", "lenMm", "wrap"];
 
@@ -36,6 +36,13 @@ let canvases = [];
 let previewItems = [];
 let printerTape = null;
 let tapeTouched = false;
+
+/** What the chosen printer can do: tape widths (mm -> printable dots), dots per mm, blank dots per side. */
+function prof(st) {
+  if (st.printer === "letratag") return { tapes: { "12": LetraTag.HEAD }, dpmm: LetraTag.DPI / 25.4, margin: LetraTag.MARGIN };
+  return { tapes: CFG.tapes, dpmm: 180 / 25.4, margin: CFG.margin_dots };
+}
+const isLT = (st = S) => st.printer === "letratag";
 
 // ------------------------------------------------------------------ state
 
@@ -152,7 +159,8 @@ function splitText(st, text) {
 
 /** Lay out one label; returns the minimum length and a draw(ctx, length) function. */
 async function layout(item, st) {
-  const H = CFG.tapes[st.tape];
+  const tapes = prof(st).tapes;
+  const H = tapes[st.tape] ?? tapes["12"];
   const wmul = { 500: 0.8, 700: 1, 800: 1.25 }[st.weight] || 1;
   const lw = Math.max(1, Math.round((H / 42) * wmul));
   const o = Math.max(1, Math.round(H * 0.035));
@@ -254,7 +262,8 @@ function toCanvas(lay, L) {
 }
 
 function fixedDots(st) {
-  return Math.max(20, Math.round(st.lenMm * DPMM) - 2 * CFG.margin_dots);
+  const p = prof(st);
+  return Math.max(20, Math.round(st.lenMm * p.dpmm) - 2 * p.margin);
 }
 
 async function renderItems(items, st) {
@@ -348,7 +357,8 @@ async function render() {
     // Keep the newest label in view, unless the user scrolled up and no label was added.
     const toBottom = atBottom || shown.length > shownCount;
     box.scrollTop = toBottom ? box.scrollHeight : oldTop;
-    const mm = (d) => Math.round((d + 2 * CFG.margin_dots) / DPMM);
+    const p = prof(S);
+    const mm = (d) => Math.round((d + 2 * p.margin) / p.dpmm);
     const lens = [...new Set(cvs.map((c) => mm(c.width)))];
     const lenTxt = lens.length === 1 ? `${lens[0]} mm` : `${Math.min(...lens)}–${Math.max(...lens)} mm`;
     $("#previewMeta").textContent =
@@ -386,6 +396,9 @@ function buildStatic() {
   $("#weightChips").parentElement.after(sizeField);
 
   chips($("#tapeChips"), "tape");
+  $("#printerChips").querySelectorAll("button").forEach((b) =>
+    (b.onclick = () => { set({ printer: b.dataset.v }); refreshStatus(false); }));
+  $("#ltFlip").onchange = (e) => set({ ltFlip: e.target.checked });
   chips($("#frameChips"), "frame");
   chips($("#fontChips"), "font");
   chips($("#weightChips"), "weight", Number);
@@ -415,7 +428,7 @@ function buildStatic() {
   $("#printBtn").onclick = doPrint;
   $("#saveBtn").onclick = doSave;
   $("#savedBtn").onclick = openSaved;
-  $("#statusPill").onclick = () => refreshStatus(true);
+  $("#statusPill").onclick = () => (isLT() ? connectLetraTag() : refreshStatus(true));
   $("#sheet").addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeSheet(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
   window.addEventListener("resize", debounce(render, 150));
@@ -425,6 +438,16 @@ function buildStatic() {
 function syncUI() {
   document.body.classList.toggle("list-mode", S.mode === "list");
   if (S.mode !== "list" && S.lenMode === "equal") S.lenMode = "auto";
+  const tapes = prof(S).tapes;
+  if (!tapes[S.tape]) S.tape = "12";
+  $("#tapeChips").querySelectorAll("button").forEach((b) => (b.hidden = !tapes[b.dataset.v]));
+  markPressed($("#printerChips"), S.printer);
+  $("#ltFlipRow").hidden = !isLT();
+  $("#ltFlip").checked = S.ltFlip;
+  const why = isLT() && LetraTag.unavailable();
+  $("#printerNote").hidden = !why;
+  if (why) $("#printerNote").textContent = T(why);
+  $("#cutField").hidden = isLT();
   $("#modeSeg").querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.v === S.mode)));
   $("#singleFields").hidden = S.mode !== "single";
   $("#listFields").hidden = S.mode !== "list";
@@ -562,7 +585,7 @@ async function openSaved() {
     const item = d.mode === "list"
       ? { text: t.trim(), sub: rest.join("|").trim(), icon: pickIcon(d.listIcons[t.trim().toLowerCase()], t) }
       : { text: d.text, sub: d.sub, icon: pickIcon(d.iconAuto ? undefined : d.icon, d.text) };
-    renderItems([item], { ...d, lenMode: d.lenMode === "equal" ? "auto" : d.lenMode }).then(([c]) => {
+    renderItems([item], { ...d, printer: S.printer, lenMode: d.lenMode === "equal" ? "auto" : d.lenMode }).then(([c]) => {
       thumb.prepend(c);
     });
     const n = d.mode === "list" ? d.listText.split("\n").filter((l) => l.trim()).length : 1;
@@ -602,9 +625,12 @@ async function doPrint() {
   btn.disabled = true;
   btn.textContent = T("busy");
   try {
+    // Connect first: Chrome only shows its Bluetooth chooser right after a tap.
+    if (isLT(st)) await LetraTag.connect(true).catch((e) => { throw ltError(e); });
     await document.fonts.ready;
     const cvs = await renderItems(items, st);
     if (cvs.some((c) => c.iconMissing)) throw new Error(T("iconFailed"));
+    if (isLT(st)) return await printLetraTag(cvs, st, btn);
     const r = await api("/api/print", {
       method: "POST",
       body: {
@@ -622,6 +648,45 @@ async function doPrint() {
   }
 }
 
+/** Print on the LetraTag from this browser, one label at a time (copies included). */
+async function printLetraTag(cvs, st, btn) {
+  const jobs = Array.from({ length: st.copies }, () => cvs).flat();
+  let warn = null, unknown = false;
+  for (let i = 0; i < jobs.length; i++) {
+    if (jobs.length > 1) btn.textContent = T("ltPrinting", { i: i + 1, n: jobs.length });
+    const r = await LetraTag.print(canvasImage(jobs[i]), { flip: st.ltFlip }).catch((e) => { throw ltError(e); });
+    if (!r.ok) {
+      const done = i ? ` ${T("ltDoneBefore", { n: i })}` : "";
+      throw new Error(T(r.key) + done);
+    }
+    if (r.key === "ltLowBattery") warn = r.key;
+    if (r.key === "ltNoStatus") unknown = true;
+  }
+  const sent = jobs.length === 1 ? T("sentOne") : T("sentMany", { n: jobs.length });
+  if (unknown) toast(T("noStatus", { sent }), true);
+  else if (warn) toast(T(warn, { sent }), true);
+  else toast(sent);
+}
+
+/** A canvas as LetraTag wants it: size and a black(x, y) test. */
+function canvasImage(c) {
+  const px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+  return { width: c.width, height: c.height, black: (x, y) => px[(y * c.width + x) * 4] < 128 };
+}
+
+function ltError(e) {
+  return new Error(e.key ? T(e.key, { error: e.detail || "" }) : e.message);
+}
+
+async function connectLetraTag() {
+  try {
+    await LetraTag.connect(true);
+    toast(T("ltConnected", { name: LetraTag.name || "LetraTag" }));
+  } catch (e) {
+    toast(ltError(e).message, true);
+  }
+}
+
 async function doSave() {
   const design = {};
   for (const k of STYLE_KEYS) design[k] = S[k];
@@ -635,8 +700,19 @@ async function doSave() {
 
 async function refreshStatus(verbose) {
   const pill = $("#statusPill");
+  if (isLT()) {
+    // No server involved: the pill shows whether this browser is connected to the LetraTag.
+    printerTape = null;
+    const on = LetraTag.connected();
+    pill.classList.toggle("ok", on);
+    pill.classList.toggle("err", !!LetraTag.unavailable());
+    $("#statusText").textContent = on ? "LetraTag" : T("ltPill");
+    updateTapeHint();
+    return;
+  }
   try {
     const st = await api("/api/status");
+    if (isLT()) return; // switched printers while waiting
     pill.classList.toggle("ok", !!(st.connected && st.ok));
     pill.classList.toggle("err", !st.connected || st.ok === false);
     if (!st.connected) {
@@ -706,7 +782,9 @@ function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
   } catch (e) {
     toast(T("configFailed"), true);
   }
-  if (!CFG.tapes[S.tape]) S.tape = "12";
+  if (!prof(S).tapes[S.tape]) S.tape = "12";
+  LetraTag.onchange = () => refreshStatus(false);
+  if (isLT()) LetraTag.connect(false).catch(() => {}); // reconnect quietly to a printer chosen before
   buildStatic();
   syncUI();
   await Promise.all(["LInter", "LNunito"].flatMap((f) => [500, 700, 800].map((w) => document.fonts.load(`${w} 40px ${f}`))));

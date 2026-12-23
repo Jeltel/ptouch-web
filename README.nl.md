@@ -20,6 +20,7 @@ Een kleine webapp om nette labels te maken en via wifi te printen, vooral bedoel
 - Bewaarde labels staan op de server, dus je ziet ze op elk apparaat
 - Vraagt de printer welke tape erin zit en stelt die breedte voor
 - In het Engels of Nederlands: kies met `LANGUAGE` in `.env`
+- Experimenteel: kan ook via Bluetooth printen naar een DYMO LetraTag 200B, rechtstreeks vanaf de telefoon (zie hieronder)
 
 ## Installeren
 
@@ -89,6 +90,18 @@ De keukeniconen komen van [Icons8](https://icons8.com). Gratis mag dat als PNG t
 
 De app neemt per icoon de grootste versie en zet de Icons8-iconen bovenaan bij "Keuken". Welke woorden bij welk icoon horen, staat in `NL8` (Nederlands) en `EN8` (Engels) in `tools/build_assets.py`; bij het bouwen meldt het script namen die daar genoemd worden maar niet gevonden zijn. De map `icons/` moet bestaan, ook als hij leeg is.
 
+## DYMO LetraTag 200B (experimenteel)
+
+De app kan ook printen naar een DYMO LetraTag 200B. Die printer heeft alleen Bluetooth, dus de browser op je telefoon praat er rechtstreeks mee (Web Bluetooth) en de server doet niet mee. Kies **DYMO LetraTag** bij *Printer*.
+
+- Werkt in **Chrome op Android** en in Chrome of Edge op een computer. Werkt **niet** op een iPhone of iPad (Safari heeft geen Web Bluetooth); de app meldt dat.
+- De app moet via **HTTPS** geopend zijn (bijvoorbeeld achter de reverse proxy hierboven) of op `localhost`. Via gewone `http://<ip>:8080` blokkeert de browser Bluetooth.
+- De eerste keer printen vraagt Chrome welke printer je wilt gebruiken. Zet de LetraTag aan, doe de klep dicht en kies hem in de lijst. Je kunt ook vooraf op de statusknop bovenaan tikken om te verbinden.
+- Alleen 12 mm tape. De printkop heeft 30 puntjes over de breedte van de tape, dus labels zijn veel grover dan op een P-touch; de preview laat precies dat zien. Snijd het label af met de snijder van de printer zelf.
+- Labels op z'n kop? Vink *Labels 180° draaien* aan bij *Printer*.
+
+DYMO publiceert dit protocol niet. De app volgt de open-source driver [ysfchn/dymo-bluetooth](https://github.com/ysfchn/dymo-bluetooth) (MIT) en de aantekeningen op [thermal-label.github.io/letratag](https://thermal-label.github.io/letratag/protocol/letratag-bt). Het is niet op elke printer getest en een paar details zijn aannames: de lengte in mm is een schatting, en hoe breed een label uitkomt kan iets afwijken. Problemen of ziet een print er vreemd uit? Open dan graag een issue met een foto.
+
 ## Goed om te weten
 
 - Een P-touch verspilt bij de eerste label van een printopdracht altijd een stukje tape (ongeveer 2,5 cm), omdat de snijder voor de printkop zit. Print daarom liever meerdere labels tegelijk in de lijstmodus. De optie *Tape sparen* laat het laatste label vastzitten tot de volgende print, zodat je minder verspilt.
@@ -106,11 +119,13 @@ De app neemt per icoon de grootste versie en zet de Icons8-iconen bovenaan bij "
 pip install -r requirements.txt pytest httpx
 python -m pytest                       # tests van protocol en server
 python -m tools.fake_printer 12        # nep-printer op poort 9100, slaat labels op als PNG
+node --test                            # tests van het LetraTag-protocol (Node 18 of nieuwer)
 ```
 
 ## Techniek
 
 - `app/ptouch.py`: het Brother-rasterprotocol (PackBits-compressie, statusverzoek, snij-opties)
+- `app/static/letratag.js`: het Bluetooth-protocol van de LetraTag 200B, gebruikt vanuit de browser
 - `app/main.py`: de FastAPI-server; `app/i18n.py` bevat de teksten van de server
 - `app/static/`: de webinterface (vanilla JS); de labels worden in de browser getekend en als 1-bit PNG naar de server gestuurd. De teksten staan in `app/static/i18n.js`
 - Zoekwoorden voor iconen: `NL`/`NL8` en `EN`/`EN8` in `tools/build_assets.py`

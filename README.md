@@ -20,6 +20,7 @@ A small web app for designing neat labels and printing them over Wi-Fi, made mai
 - Saved labels are stored on the server, so you see them on every device
 - Asks the printer which tape is loaded and suggests that width
 - In English or Dutch: choose with `LANGUAGE` in `.env`
+- Experimental: can also print to a DYMO LetraTag 200B over Bluetooth, straight from the phone (see below)
 
 ## Installation
 
@@ -89,6 +90,18 @@ The kitchen icons come from [Icons8](https://icons8.com). Their free licence all
 
 The app takes the largest version of each icon and puts the Icons8 icons at the top under "Kitchen". Which words lead to which icon is set in `EN8` (English) and `NL8` (Dutch) in `tools/build_assets.py`; during the build the script reports names listed there that it can't find. The `icons/` folder must exist, even when empty.
 
+## DYMO LetraTag 200B (experimental)
+
+The app can also print to a DYMO LetraTag 200B. That printer only has Bluetooth, so the browser on your phone talks to it directly (Web Bluetooth) and the server isn't involved. Choose **DYMO LetraTag** under *Printer*.
+
+- Works in **Chrome on Android** and in Chrome or Edge on a computer. It does **not** work on an iPhone or iPad (Safari has no Web Bluetooth); the app says so.
+- The app must be opened over **HTTPS** (for example behind the reverse proxy above) or on `localhost`. Over plain `http://<ip>:8080` the browser blocks Bluetooth.
+- The first time you print, Chrome asks which printer to use. Switch the LetraTag on, close the lid and choose it in the list. Tap the status button at the top to connect beforehand.
+- Only 12 mm tape. The print head has 30 dots across the tape, so labels are much coarser than on a P-touch; the preview shows exactly that. Cut the label off with the printer's own cutter.
+- Labels upside down? Tick *Turn labels 180°* under *Printer*.
+
+DYMO doesn't publish this protocol. The app follows the open-source driver [ysfchn/dymo-bluetooth](https://github.com/ysfchn/dymo-bluetooth) (MIT) and the notes at [thermal-label.github.io/letratag](https://thermal-label.github.io/letratag/protocol/letratag-bt). It hasn't been tested on every printer, and some details are guesses: the length shown in mm is an estimate, and how wide a label comes out may differ a little. Problems or a print that looks wrong? Please open an issue with a photo.
+
 ## Good to know
 
 - A P-touch always wastes a bit of tape (about 2.5 cm) on the first label of a print job, because the cutter sits in front of the print head. So it's better to print several labels at once in list mode. The *Save tape* option leaves the last label attached until the next print, so less is wasted.
@@ -106,11 +119,13 @@ The app takes the largest version of each icon and puts the Icons8 icons at the 
 pip install -r requirements.txt pytest httpx
 python -m pytest                       # protocol and server tests
 python -m tools.fake_printer 12        # fake printer on port 9100, saves labels as PNG
+node --test                            # LetraTag protocol tests (Node 18 or newer)
 ```
 
 ## How it works
 
 - `app/ptouch.py`: the Brother raster protocol (PackBits compression, status request, cut options)
+- `app/static/letratag.js`: the LetraTag 200B Bluetooth protocol, used from the browser
 - `app/main.py`: the FastAPI server; `app/i18n.py` holds the server's texts
 - `app/static/`: the web interface (vanilla JS); labels are drawn in the browser and sent to the server as 1-bit PNGs. The interface texts are in `app/static/i18n.js`
 - Icon search words: `EN`/`EN8` and `NL`/`NL8` in `tools/build_assets.py`

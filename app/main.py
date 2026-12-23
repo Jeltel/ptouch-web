@@ -192,7 +192,7 @@ def delete_label(label_id: str):
 def _asset_version() -> str:
     """Changes whenever a file does that is requested with ?v=..., so browsers may cache those forever."""
     h = hashlib.sha256()
-    for name in ("app.js", "i18n.js", "style.css", "vendor/icons.json", "vendor/words-en.json",
+    for name in ("app.js", "i18n.js", "letratag.js", "style.css", "vendor/icons.json", "vendor/words-en.json",
                  "vendor/words-nl.json"):
         p = STATIC / name
         if p.exists():

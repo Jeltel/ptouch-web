@@ -64,6 +64,16 @@
   </div>
 
   <div class="field">
+    <span data-i18n="printer">Printer</span>
+    <div class="chips" id="printerChips">
+      <button data-v="brother" type="button" data-i18n="printerBrother">Brother P-touch</button>
+      <button data-v="letratag" type="button" data-i18n="printerLetratag">DYMO LetraTag</button>
+    </div>
+    <label class="toggle" id="ltFlipRow" hidden><input type="checkbox" id="ltFlip"><span data-i18n="ltFlip">Turn labels 180° (if they come out upside down)</span></label>
+  </div>
+  <p class="note" id="printerNote" hidden></p>
+
+  <div class="field">
     <span data-i18n="tape">Tape</span>
     <div class="chips" id="tapeChips"></div>
   </div>
@@ -123,7 +133,7 @@
         <button data-v="left" type="button" data-i18n="alignLeft">Everything left</button>
       </div>
     </div>
-    <div class="field">
+    <div class="field" id="cutField">
       <span data-i18n="cut">Cutting</span>
       <div class="chips" id="cutChips">
         <button data-v="each" type="button" data-i18n="cutEach">Cut each label</button>
@@ -160,6 +170,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="/static/i18n.js?v={{version}}"></script>
+<script src="/static/letratag.js?v={{version}}"></script>
 <script src="/static/app.js?v={{version}}"></script>
 </body>
 </html>
