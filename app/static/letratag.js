@@ -49,11 +49,33 @@ const LetraTag = (() => {
     return { cols, data };
   }
 
+  /**
+   * EXPERIMENT: a test pattern for a frame of `frame` rows (8 rows per byte), to find out whether
+   * the printer can print more than 32 rows. From left to right: a solid bar over all rows, a staircase
+   * of steps that are each 8 rows high (step 1 = top 8 rows), and another solid bar.
+   * Columns here are printed columns (no STRETCH): 48 columns ≈ 3 mm.
+   */
+  function testPattern(frame = 64) {
+    const bpc = frame / 8, edge = 32, bar = 80, gap = 24, step = 48, steps = bpc;
+    const cols = 2 * edge + 2 * bar + 2 * gap + steps * step;
+    const data = new Uint8Array(cols * bpc);
+    const fill = (from, n, rows) => {
+      for (let x = from; x < from + n; x++) for (const r of rows) data[x * bpc + (bpc - 1 - (r >> 3))] |= 0x80 >> (r & 7);
+    };
+    const all = [...Array(frame).keys()];
+    let x = edge;
+    fill(x, bar, all); x += bar + gap;
+    for (let k = 0; k < steps; k++, x += step) fill(x, step, all.slice(k * 8, k * 8 + 8));
+    x += gap;
+    fill(x, bar, all);
+    return { cols, data, frame };
+  }
+
   /** The whole print job for one label: a 9-byte header and the body. */
-  function buildJob({ cols, data }) {
+  function buildJob({ cols, data, frame = FRAME }) {
     const body = new Uint8Array([
       0x1b, 0x73, 0x9a, 0x02, 0x00, 0x00,                          // ESC s: start, fixed job id
-      0x1b, 0x44, 0x01, 0x02, ...le32(cols), ...le32(FRAME),       // ESC D: 1 bpp, align 2, width, height
+      0x1b, 0x44, 0x01, 0x02, ...le32(cols), ...le32(frame),       // ESC D: 1 bpp, align 2, width, height
       ...data,
       0x1b, 0x45,                                                  // ESC E: feed
       0x1b, 0x41,                                                  // ESC A: report status
@@ -188,7 +210,15 @@ const LetraTag = (() => {
    * Returns { ok, key, code }; key is the text to show (see result()).
    */
   async function print(image, opts = {}) {
-    const job = buildJob(encodeImage(image.width, image.height, image.black, opts));
+    return send(buildJob(encodeImage(image.width, image.height, image.black, opts)));
+  }
+
+  /** EXPERIMENT: print testPattern(frame). */
+  async function printTest(frame = 64) {
+    return send(buildJob(testPattern(frame)));
+  }
+
+  async function send(job) {
     await connect(true);
     if (!connected()) throw fail("ltConnectFailed", { detail: "" });
     const done = awaitResult(20000 + job.body.length / 4 * 10); // longer labels take longer
@@ -207,8 +237,8 @@ const LetraTag = (() => {
 
   return {
     HEAD, DPI, MARGIN, STRETCH, SERVICE,
-    encodeImage, buildJob, chunks, result,
-    unavailable, connect, connected, print,
+    encodeImage, testPattern, buildJob, chunks, result,
+    unavailable, connect, connected, print, printTest,
     set onchange(fn) { onchange = fn; },
     get name() { return device?.name || null; },
   };

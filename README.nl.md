@@ -128,6 +128,14 @@ Let op deze punten. Het zijn aannames die alleen een echte print kan bevestigen:
 - **Korte labels:** komt één kort woord elke keer goed uit? Heel korte opdrachten worden soms door de printer genegeerd.
 - **Meerdere labels:** print de lijstmodus, of meer dan één exemplaar, ze allemaal?
 
+**Experiment: kan hij hoger printen?** Voor zover bekend dekt de printkop maar ongeveer 4 mm van de 12 mm tape (32 rijen). Niemand lijkt geprobeerd te hebben om meer te vragen. Bij *Printer* staat een knop *Testprint, hoogte 64 (experiment)*. Die print geen tekst maar een testpatroon: een volle balk, een trap van 8 treden (elk 8 rijen, trede 1 bovenaan) en weer een volle balk. Wat de uitkomst betekent:
+
+- **Balken ongeveer 4 mm hoog, maar 4 treden zichtbaar:** de kop is echt 32 rijen hoog. Er valt niets te winnen.
+- **Balken ongeveer 8 mm hoog, alle 8 treden zichtbaar:** de printer kan hoger printen, en de app kan daar gebruik van gaan maken.
+- **Niets geprint, of een rommelig of veel langer patroon:** de printer accepteert hoogte 64 niet.
+
+Meet de hoogte van een volle balk, tel hoeveel treden je ziet en noteer de melding die de app geeft.
+
 Meld wat je vindt graag in een issue, met een foto van het geprinte label naast de preview en de melding die de app gaf.
 
 ## Goed om te weten

@@ -128,6 +128,14 @@ Check these things. They are guesses that only a real print can confirm:
 - **Short labels:** does a single short word print every time? Very short jobs are sometimes ignored by the printer.
 - **Several labels:** does list mode, or more than one copy, print all of them?
 
+**Experiment: can it print higher?** As far as we know, the print head only covers about 4 mm of the 12 mm tape (32 rows). Nobody seems to have tried asking for more. Under *Printer* there is a button *Test print, height 64 (experiment)*. It doesn't print text but a test pattern: a solid bar, a staircase of 8 steps (each 8 rows, step 1 at the top) and another solid bar. What the result means:
+
+- **Bars about 4 mm high, only 4 steps visible:** the head really is 32 rows high. Nothing to gain.
+- **Bars about 8 mm high, all 8 steps visible:** the printer can print higher, and the app can be made to use that.
+- **Nothing printed, or a garbled or much longer pattern:** the printer doesn't accept height 64.
+
+Measure the height of a solid bar, count the steps you can see, and note the message the app shows.
+
 Please report what you find in an issue, with a photo of the printed label next to the preview and the message the app showed.
 
 ## Good to know

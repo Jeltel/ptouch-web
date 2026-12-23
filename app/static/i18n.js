@@ -128,6 +128,10 @@ const STRINGS = {
     ltBatteryEmpty: "Not printed: the LetraTag's batteries are too low",
     ltNoCassette: "Not printed: there is no tape cassette in the LetraTag",
     ltDoneBefore: "({n} printed before this one.)",
+    ltTest64: "Test print, height 64 (experiment)",
+    ltTestSent: "Test print sent. Printer: {result}. Please take a photo of the label.",
+    ltOk: "OK",
+    ltNoStatus: "no answer",
   },
   nl: {
     savedLabels: "Bewaarde labels",
@@ -254,6 +258,10 @@ const STRINGS = {
     ltBatteryEmpty: "Niet geprint: de batterijen van de LetraTag zijn te leeg",
     ltNoCassette: "Niet geprint: er zit geen tapecassette in de LetraTag",
     ltDoneBefore: "({n} eerder wel geprint.)",
+    ltTest64: "Testprint, hoogte 64 (experiment)",
+    ltTestSent: "Testprint verstuurd. Printer: {result}. Maak graag een foto van het label.",
+    ltOk: "OK",
+    ltNoStatus: "geen antwoord",
   },
 };
 

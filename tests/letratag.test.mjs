@@ -88,3 +88,27 @@ test("too long labels are refused", () => {
 test("no Web Bluetooth outside a browser", () => {
   assert.equal(LT.unavailable(), "ltNoBluetooth");
 });
+
+test("experiment: 64-row test pattern", () => {
+  const enc = LT.testPattern(64);
+  assert.equal(enc.frame, 64);
+  assert.equal(enc.data.length, enc.cols * 8); // 8 bytes per column
+  const col = (x) => [...enc.data.subarray(x * 8, x * 8 + 8)];
+  assert.deepEqual(col(0), [0, 0, 0, 0, 0, 0, 0, 0]);                 // blank edge
+  assert.deepEqual(col(32), Array(8).fill(0xff));                      // solid bar
+  const stairs = 32 + 80 + 24;
+  for (let k = 0; k < 8; k++) {
+    const expected = Array(8).fill(0);
+    expected[7 - k] = 0xff;                                             // step k = rows 8k..8k+7
+    assert.deepEqual(col(stairs + k * 48), expected, `step ${k + 1}`);
+  }
+  const job = LT.buildJob(enc);
+  assert.deepEqual([...job.body.subarray(6, 18)], [0x1b, 0x44, 0x01, 0x02, ...[enc.cols & 0xff, enc.cols >> 8, 0, 0], 64, 0, 0, 0]);
+});
+
+test("experiment: a 32-row test pattern matches the normal frame layout", () => {
+  const enc = LT.testPattern(32);
+  assert.equal(enc.data.length, enc.cols * 4);
+  const job = LT.buildJob(enc);
+  assert.deepEqual([...job.body.subarray(14, 18)], [32, 0, 0, 0]);
+});
