@@ -39,8 +39,9 @@ let tapeTouched = false;
 
 /** What the chosen printer can do: tape widths (mm -> printable dots), dots per mm, blank dots per side. */
 function prof(st) {
-  if (st.printer === "letratag") return { tapes: { "12": LetraTag.HEAD }, dpmm: LetraTag.DPI / 25.4, margin: LetraTag.MARGIN };
-  return { tapes: CFG.tapes, dpmm: 180 / 25.4, margin: CFG.margin_dots };
+  // tight: the LetraTag prints only 30 dots high, so keep the blank space inside the label to a minimum
+  if (st.printer === "letratag") return { tapes: { "12": LetraTag.HEAD }, dpmm: LetraTag.DPI / 25.4, margin: LetraTag.MARGIN, tight: true };
+  return { tapes: CFG.tapes, dpmm: 180 / 25.4, margin: CFG.margin_dots, tight: false };
 }
 const isLT = (st = S) => st.printer === "letratag";
 
@@ -159,13 +160,13 @@ function splitText(st, text) {
 
 /** Lay out one label; returns the minimum length and a draw(ctx, length) function. */
 async function layout(item, st) {
-  const tapes = prof(st).tapes;
-  const H = tapes[st.tape] ?? tapes["12"];
+  const p = prof(st);
+  const H = p.tapes[st.tape] ?? p.tapes["12"];
   const wmul = { 500: 0.8, 700: 1, 800: 1.25 }[st.weight] || 1;
   const lw = Math.max(1, Math.round((H / 42) * wmul));
   const o = Math.max(1, Math.round(H * 0.035));
   const frameW = { none: 0, thick: lw * 2, double: lw * 3 }[st.frame] ?? lw;
-  const pad = Math.max(2, Math.round(H * 0.09));
+  const pad = p.tight ? 1 : Math.max(2, Math.round(H * 0.09));
   const edge = (st.frame === "none" ? 0 : o + frameW) + pad;
   const ch = Math.max(4, H - 2 * edge);
   const r = { none: 0, line: 0, rounded: H * 0.16, pill: (H - 2 * o) / 2, thick: H * 0.16, double: H * 0.18 }[st.frame];

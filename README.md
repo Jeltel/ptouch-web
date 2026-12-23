@@ -97,7 +97,7 @@ The app can also print to a DYMO LetraTag 200B. That printer only has Bluetooth,
 - Works in **Chrome on Android** and in Chrome or Edge on a computer. It does **not** work on an iPhone or iPad (Safari has no Web Bluetooth); the app says so.
 - The app must be opened over **HTTPS** (for example behind the reverse proxy above) or on `localhost`. Over plain `http://<ip>:8080` the browser blocks Bluetooth.
 - The first time you print, Chrome asks which printer to use. Switch the LetraTag on, close the lid and choose it in the list. Tap the status button at the top to connect beforehand.
-- Only 12 mm tape. The print head has 30 dots across the tape, so labels are much coarser than on a P-touch; the preview shows exactly that. Cut the label off with the printer's own cutter.
+- Only 12 mm tape. The print head has 30 dots at 200 dpi, so the print is only about 4 mm high, even on 12 mm tape, and much coarser than on a P-touch; the preview shows exactly that. Leave the frame off for bigger letters. Cut the label off with the printer's own cutter.
 - Labels upside down? Tick *Turn labels 180°* under *Printer*.
 
 DYMO doesn't publish this protocol. The app follows the open-source driver [ysfchn/dymo-bluetooth](https://github.com/ysfchn/dymo-bluetooth) (MIT) and the notes at [thermal-label.github.io/letratag](https://thermal-label.github.io/letratag/protocol/letratag-bt). It hasn't been tested on every printer, and some details are guesses: the length shown in mm is an estimate, and how wide a label comes out may differ a little. Problems or a print that looks wrong? Please open an issue with a photo.

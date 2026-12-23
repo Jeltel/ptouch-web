@@ -18,8 +18,8 @@ const LetraTag = (() => {
   const HEAD = 30;     // printable rows (dots across the tape)
   const FRAME = 32;    // rows per column on the wire: 4 bytes, with the 30 printable rows from row 1
   const STRETCH = 2;   // every image column is printed this many times
-  const DPI = 100;     // size of one image dot (assumed: 30 dots ≈ 7.6 mm print height); only used for mm estimates
-  const MARGIN = 8;    // blank image columns before and after each label (≈ 2 mm); short jobs are sometimes ignored
+  const DPI = 200;     // one image dot is 1/200 inch both ways (checked on a print: 30 dots ≈ 3.8 mm)
+  const MARGIN = 8;    // blank image columns before and after each label (≈ 1 mm); short jobs are sometimes ignored
   const MAX_COLUMNS = 8000; // limit in the reference driver
   const CHUNK = 500;
   const MAGIC = [0x12, 0x34];
