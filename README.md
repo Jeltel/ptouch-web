@@ -97,7 +97,7 @@ The app can also print to a DYMO LetraTag 200B. That printer only has Bluetooth,
 - Works in **Chrome on Android** and in Chrome or Edge on a computer. It does **not** work on an iPhone or iPad (Safari has no Web Bluetooth); the app says so.
 - The app must be opened over **HTTPS** (for example behind the reverse proxy above) or on `localhost`. Over plain `http://<ip>:8080` the browser blocks Bluetooth.
 - The first time you print, Chrome asks which printer to use. Switch the LetraTag on, close the lid and choose it in the list. Tap the status button at the top to connect beforehand.
-- Only 12 mm tape. The print head has 30 dots at 200 dpi, so the print is only about 4 mm high, even on 12 mm tape, and much coarser than on a P-touch; the preview shows exactly that. Leave the frame off for bigger letters. Cut the label off with the printer's own cutter.
+- Only 12 mm tape. The print head has 30 dots at 200 dpi, so the print is only about 4 mm high, even on 12 mm tape (tested: the printer ignores a request for a taller print and always reads 32 rows per column), and much coarser than on a P-touch; the preview shows exactly that. Leave the frame off for bigger letters. Cut the label off with the printer's own cutter.
 - Labels upside down? Tick *Turn labels 180°* under *Printer*.
 
 DYMO doesn't publish this protocol. The app follows the open-source driver [ysfchn/dymo-bluetooth](https://github.com/ysfchn/dymo-bluetooth) (MIT) and the notes at [thermal-label.github.io/letratag](https://thermal-label.github.io/letratag/protocol/letratag-bt). It hasn't been tested on every printer, and some details are guesses: the length shown in mm is an estimate, and how wide a label comes out may differ a little. Problems or a print that looks wrong? Please open an issue with a photo.
@@ -127,14 +127,6 @@ Check these things. They are guesses that only a real print can confirm:
 - **Length:** measure a label and compare it with the length the app shows. If it's far off, `DPI` in `app/static/letratag.js` is wrong (it only affects the mm values).
 - **Short labels:** does a single short word print every time? Very short jobs are sometimes ignored by the printer.
 - **Several labels:** does list mode, or more than one copy, print all of them?
-
-**Experiment: can it print higher?** As far as we know, the print head only covers about 4 mm of the 12 mm tape (32 rows). Nobody seems to have tried asking for more. Under *Printer* there is a button *Test print, height 64 (experiment)*. It doesn't print text but a test pattern: a solid bar, a staircase of 8 steps (each 8 rows, step 1 at the top) and another solid bar. What the result means:
-
-- **Bars about 4 mm high, only 4 steps visible:** the head really is 32 rows high. Nothing to gain.
-- **Bars about 8 mm high, all 8 steps visible:** the printer can print higher, and the app can be made to use that.
-- **Nothing printed, or a garbled or much longer pattern:** the printer doesn't accept height 64.
-
-Measure the height of a solid bar, count the steps you can see, and note the message the app shows.
 
 Please report what you find in an issue, with a photo of the printed label next to the preview and the message the app showed.
 

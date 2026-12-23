@@ -400,7 +400,6 @@ function buildStatic() {
   $("#printerChips").querySelectorAll("button").forEach((b) =>
     (b.onclick = () => { set({ printer: b.dataset.v }); refreshStatus(false); }));
   $("#ltFlip").onchange = (e) => set({ ltFlip: e.target.checked });
-  $("#ltTest64").onclick = ltTest64;
   chips($("#frameChips"), "frame");
   chips($("#fontChips"), "font");
   chips($("#weightChips"), "weight", Number);
@@ -445,7 +444,6 @@ function syncUI() {
   $("#tapeChips").querySelectorAll("button").forEach((b) => (b.hidden = !tapes[b.dataset.v]));
   markPressed($("#printerChips"), S.printer);
   $("#ltFlipRow").hidden = !isLT();
-  $("#ltTest64").hidden = !isLT();
   $("#ltFlip").checked = S.ltFlip;
   const why = isLT() && LetraTag.unavailable();
   $("#printerNote").hidden = !why;
@@ -679,20 +677,6 @@ function canvasImage(c) {
 
 function ltError(e) {
   return new Error(e.key ? T(e.key, { error: e.detail || "" }) : e.message);
-}
-
-/** EXPERIMENT: a test pattern with a 64-row frame, to see whether the LetraTag prints more than 32 rows. */
-async function ltTest64() {
-  const btn = $("#ltTest64");
-  btn.disabled = true;
-  try {
-    const r = await LetraTag.printTest(64).catch((e) => { throw ltError(e); });
-    toast(T("ltTestSent", { result: T(r.key, { sent: T("sentOne") }) + (r.code == null ? "" : ` (${r.code})`) }), !r.ok);
-  } catch (e) {
-    toast(e.message, true);
-  } finally {
-    btn.disabled = false;
-  }
 }
 
 async function connectLetraTag() {

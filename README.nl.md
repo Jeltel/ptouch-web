@@ -97,7 +97,7 @@ De app kan ook printen naar een DYMO LetraTag 200B. Die printer heeft alleen Blu
 - Werkt in **Chrome op Android** en in Chrome of Edge op een computer. Werkt **niet** op een iPhone of iPad (Safari heeft geen Web Bluetooth); de app meldt dat.
 - De app moet via **HTTPS** geopend zijn (bijvoorbeeld achter de reverse proxy hierboven) of op `localhost`. Via gewone `http://<ip>:8080` blokkeert de browser Bluetooth.
 - De eerste keer printen vraagt Chrome welke printer je wilt gebruiken. Zet de LetraTag aan, doe de klep dicht en kies hem in de lijst. Je kunt ook vooraf op de statusknop bovenaan tikken om te verbinden.
-- Alleen 12 mm tape. De printkop heeft 30 puntjes op 200 dpi, dus de print is maar ongeveer 4 mm hoog, ook op 12 mm tape, en veel grover dan op een P-touch; de preview laat precies dat zien. Laat het kader weg voor grotere letters. Snijd het label af met de snijder van de printer zelf.
+- Alleen 12 mm tape. De printkop heeft 30 puntjes op 200 dpi, dus de print is maar ongeveer 4 mm hoog, ook op 12 mm tape (getest: de printer negeert een verzoek om hoger te printen en leest altijd 32 rijen per kolom), en veel grover dan op een P-touch; de preview laat precies dat zien. Laat het kader weg voor grotere letters. Snijd het label af met de snijder van de printer zelf.
 - Labels op z'n kop? Vink *Labels 180° draaien* aan bij *Printer*.
 
 DYMO publiceert dit protocol niet. De app volgt de open-source driver [ysfchn/dymo-bluetooth](https://github.com/ysfchn/dymo-bluetooth) (MIT) en de aantekeningen op [thermal-label.github.io/letratag](https://thermal-label.github.io/letratag/protocol/letratag-bt). Het is niet op elke printer getest en een paar details zijn aannames: de lengte in mm is een schatting, en hoe breed een label uitkomt kan iets afwijken. Problemen of ziet een print er vreemd uit? Open dan graag een issue met een foto.
@@ -127,14 +127,6 @@ Let op deze punten. Het zijn aannames die alleen een echte print kan bevestigen:
 - **Lengte:** meet een label en vergelijk het met de lengte die de app toont. Wijkt dat veel af, dan klopt `DPI` in `app/static/letratag.js` niet (dat bepaalt alleen de mm-waarden).
 - **Korte labels:** komt één kort woord elke keer goed uit? Heel korte opdrachten worden soms door de printer genegeerd.
 - **Meerdere labels:** print de lijstmodus, of meer dan één exemplaar, ze allemaal?
-
-**Experiment: kan hij hoger printen?** Voor zover bekend dekt de printkop maar ongeveer 4 mm van de 12 mm tape (32 rijen). Niemand lijkt geprobeerd te hebben om meer te vragen. Bij *Printer* staat een knop *Testprint, hoogte 64 (experiment)*. Die print geen tekst maar een testpatroon: een volle balk, een trap van 8 treden (elk 8 rijen, trede 1 bovenaan) en weer een volle balk. Wat de uitkomst betekent:
-
-- **Balken ongeveer 4 mm hoog, maar 4 treden zichtbaar:** de kop is echt 32 rijen hoog. Er valt niets te winnen.
-- **Balken ongeveer 8 mm hoog, alle 8 treden zichtbaar:** de printer kan hoger printen, en de app kan daar gebruik van gaan maken.
-- **Niets geprint, of een rommelig of veel langer patroon:** de printer accepteert hoogte 64 niet.
-
-Meet de hoogte van een volle balk, tel hoeveel treden je ziet en noteer de melding die de app geeft.
 
 Meld wat je vindt graag in een issue, met een foto van het geprinte label naast de preview en de melding die de app gaf.
 
