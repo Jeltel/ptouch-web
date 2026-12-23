@@ -102,6 +102,34 @@ De app kan ook printen naar een DYMO LetraTag 200B. Die printer heeft alleen Blu
 
 DYMO publiceert dit protocol niet. De app volgt de open-source driver [ysfchn/dymo-bluetooth](https://github.com/ysfchn/dymo-bluetooth) (MIT) en de aantekeningen op [thermal-label.github.io/letratag](https://thermal-label.github.io/letratag/protocol/letratag-bt). Het is niet op elke printer getest en een paar details zijn aannames: de lengte in mm is een schatting, en hoe breed een label uitkomt kan iets afwijken. Problemen of ziet een print er vreemd uit? Open dan graag een issue met een foto.
 
+### Testen op een echte LetraTag
+
+Deze ondersteuning is nog niet op een echte printer geprobeerd. Heb je een LetraTag 200B, dan kun je helpen:
+
+1. Haal de code van deze branch op en start hem. `PRINTER_HOST` mag leeg blijven als je geen Brother hebt:
+
+   ```sh
+   git clone -b dymo https://github.com/Jeltel/ptouch-web.git
+   cd ptouch-web
+   cp .env.example .env
+   docker compose up -d --build
+   ```
+
+2. Open de app in Chrome:
+   - **Op een computer met Bluetooth:** open `http://localhost:8080` op dezelfde computer waarop Docker draait. Op `localhost` werkt Bluetooth ook zonder HTTPS. Dit is de snelste manier.
+   - **Op een Android-telefoon:** de app moet via HTTPS geopend zijn, bijvoorbeeld achter een reverse proxy (zie hierboven).
+3. Kies **DYMO LetraTag** bij *Printer*, typ een woord en tik op *Printen*. Zet de LetraTag aan, doe de klep dicht en kies hem in de lijst van Chrome.
+
+Let op deze punten. Het zijn aannames die alleen een echte print kan bevestigen:
+
+- **Richting:** staat de tekst op z'n kop? Vink dan *Labels 180° draaien* aan.
+- **Breedte:** komen labels uitgerekt of samengedrukt uit vergeleken met de preview? Elke pixelkolom wordt twee keer verstuurd (`STRETCH` in `app/static/letratag.js`), zoals DYMO's eigen app doet. Probeer `1` of `3` als de verhoudingen niet kloppen.
+- **Lengte:** meet een label en vergelijk het met de lengte die de app toont. Wijkt dat veel af, dan klopt `DPI` in `app/static/letratag.js` niet (dat bepaalt alleen de mm-waarden).
+- **Korte labels:** komt één kort woord elke keer goed uit? Heel korte opdrachten worden soms door de printer genegeerd.
+- **Meerdere labels:** print de lijstmodus, of meer dan één exemplaar, ze allemaal?
+
+Meld wat je vindt graag in een issue, met een foto van het geprinte label naast de preview en de melding die de app gaf.
+
 ## Goed om te weten
 
 - Een P-touch verspilt bij de eerste label van een printopdracht altijd een stukje tape (ongeveer 2,5 cm), omdat de snijder voor de printkop zit. Print daarom liever meerdere labels tegelijk in de lijstmodus. De optie *Tape sparen* laat het laatste label vastzitten tot de volgende print, zodat je minder verspilt.

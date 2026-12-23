@@ -102,6 +102,34 @@ The app can also print to a DYMO LetraTag 200B. That printer only has Bluetooth,
 
 DYMO doesn't publish this protocol. The app follows the open-source driver [ysfchn/dymo-bluetooth](https://github.com/ysfchn/dymo-bluetooth) (MIT) and the notes at [thermal-label.github.io/letratag](https://thermal-label.github.io/letratag/protocol/letratag-bt). It hasn't been tested on every printer, and some details are guesses: the length shown in mm is an estimate, and how wide a label comes out may differ a little. Problems or a print that looks wrong? Please open an issue with a photo.
 
+### Testing on a real LetraTag
+
+This support hasn't been tried on a real printer yet. If you have a LetraTag 200B, you can help:
+
+1. Get the code from this branch and start it. `PRINTER_HOST` can stay empty if you have no Brother:
+
+   ```sh
+   git clone -b dymo https://github.com/Jeltel/ptouch-web.git
+   cd ptouch-web
+   cp .env.example .env
+   docker compose up -d --build
+   ```
+
+2. Open the app in Chrome:
+   - **On a computer with Bluetooth:** open `http://localhost:8080` on the same computer that runs Docker. Bluetooth works on `localhost` without HTTPS. This is the quickest way.
+   - **On an Android phone:** the app must be opened over HTTPS, for example behind a reverse proxy (see above).
+3. Choose **DYMO LetraTag** under *Printer*, type a word and tap *Print*. Switch the LetraTag on, close the lid and choose it in Chrome's list.
+
+Check these things. They are guesses that only a real print can confirm:
+
+- **Direction:** is the text upside down? Then tick *Turn labels 180°*.
+- **Width:** do labels come out stretched or squashed compared with the preview? Each image column is sent twice (`STRETCH` in `app/static/letratag.js`), as DYMO's own app does. Try `1` or `3` if the proportions are off.
+- **Length:** measure a label and compare it with the length the app shows. If it's far off, `DPI` in `app/static/letratag.js` is wrong (it only affects the mm values).
+- **Short labels:** does a single short word print every time? Very short jobs are sometimes ignored by the printer.
+- **Several labels:** does list mode, or more than one copy, print all of them?
+
+Please report what you find in an issue, with a photo of the printed label next to the preview and the message the app showed.
+
 ## Good to know
 
 - A P-touch always wastes a bit of tape (about 2.5 cm) on the first label of a print job, because the cutter sits in front of the print head. So it's better to print several labels at once in list mode. The *Save tape* option leaves the last label attached until the next print, so less is wasted.
