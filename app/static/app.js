@@ -22,12 +22,15 @@ const DEFAULTS = {
   mode: "single", tape: "12", text: "", sub: "", icon: null, iconAuto: true,
   frame: "rounded", divider: true, font: "inter", weight: 700, size: 0.86, align: "icon-left",
   lenMode: "auto", lenMm: 60, wrap: "auto", listText: "", listIcons: {}, cut: "each", chain: false, copies: 1,
-  printer: "brother", ltFlip: false,
+  printer: "brother", ltFlip: false, pad: "normal",
 };
-const STYLE_KEYS = ["tape", "frame", "divider", "font", "weight", "size", "align", "lenMode", "lenMm", "wrap"];
+const STYLE_KEYS = ["tape", "frame", "divider", "font", "weight", "size", "align", "lenMode", "lenMm", "wrap", "pad"];
+const PADS = { none: 0, small: 0.5, normal: 1, large: 2 }; // space between frame and content, relative to the default
+const CODE_MAX = 3; // a code of up to 3 characters can take the place of the icon
 
 let CFG = { tapes: { "3.5": 24, "6": 32, "9": 50, "12": 70, "18": 112, "24": 128 }, margin_dots: 14, printer: null };
 let ICONS = [];
+let FONTS = []; // uploaded fonts: [{ id, name }], loaded as "LF-<id>"
 let ICON_NAMES = new Set();
 let WORDS = {}; // search words in the interface language -> icon names, from vendor/words-<lang>.json
 let WORD_KEYS = [];
@@ -58,11 +61,14 @@ function set(patch) { Object.assign(S, patch); saveState(); syncUI(); render(); 
 
 // ------------------------------------------------------------------ icon suggestions
 
+const isCode = (icon) => typeof icon === "string" && icon.startsWith("code:");
+const codeText = (icon) => icon.slice(5);
 const outlined = (name) => (ICON_NAMES.has(name + "-outline") ? name + "-outline" : name);
 
-/** The icon for a label: undefined = automatic, null or "none" = no icon. */
+/** The icon for a label: undefined = automatic, null or "none" = no icon, "code:A1" = a short code. */
 function pickIcon(chosen, text) {
   if (chosen === null || chosen === "none") return null;
+  if (isCode(chosen)) return chosen;
   if (chosen) {
     if (ICON_NAMES.has(chosen)) return chosen;
     const name = outlined(chosen.replace(/^mdi-/, "")); // chosen in an earlier version with other icons
@@ -130,9 +136,15 @@ function iconImage(name) {
   return iconImgs[name];
 }
 
-function fontStr(st, px, sub) {
-  const w = sub ? Math.min(st.weight, 600) : st.weight;
-  return `${w} ${px.toFixed(2)}px ${st.font === "nunito" ? "LNunito" : "LInter"}`;
+function fontFamily(st) {
+  if (st.font === "nunito") return "LNunito";
+  const id = typeof st.font === "string" && st.font.startsWith("f:") ? st.font.slice(2) : null;
+  return id && FONTS.some((f) => f.id === id) ? `"LF-${id}", LInter` : "LInter"; // a deleted font falls back to Inter
+}
+
+function fontStr(st, px, sub, weight) {
+  const w = weight ?? (sub ? Math.min(st.weight, 600) : st.weight);
+  return `${w} ${px.toFixed(2)}px ${fontFamily(st)}`;
 }
 
 const measureCtx = document.createElement("canvas").getContext("2d");
@@ -166,18 +178,33 @@ async function layout(item, st) {
   const lw = Math.max(1, Math.round((H / 42) * wmul));
   const o = Math.max(1, Math.round(H * 0.035));
   const frameW = { none: 0, thick: lw * 2, double: lw * 3 }[st.frame] ?? lw;
-  const pad = p.tight ? 1 : Math.max(2, Math.round(H * 0.09));
+  const pk = PADS[st.pad] ?? 1;
+  // The LetraTag has only 30 dots: there the vertical space goes in whole dots.
+  const pad = p.tight ? [0, 1, 1, 2][[0, 0.5, 1, 2].indexOf(pk)] ?? 1 : pk && Math.max(Math.round(2 * pk), Math.round(H * 0.09 * pk));
   const edge = (st.frame === "none" ? 0 : o + frameW) + pad;
   const ch = Math.max(4, H - 2 * edge);
   const r = { none: 0, line: 0, rounded: H * 0.16, pill: (H - 2 * o) / 2, thick: H * 0.16, double: H * 0.18 }[st.frame];
-  const hEdge = edge + Math.round(H * 0.09) + (st.frame === "pill" ? Math.round((H - 2 * o) * 0.22) : 0);
+  const hEdge = edge + Math.round(H * 0.09 * pk) + (st.frame === "pill" ? Math.round((H - 2 * o) * 0.22) : 0);
 
-  // icon
+  // icon, or a short code in its place
+  const code = isCode(item.icon) ? codeText(item.icon) : null;
+  let codeF = 0, codeAsc = 0, codeH = 0, codeW = 0;
+  if (code) {
+    const w = Math.max(700, st.weight);
+    measureCtx.font = fontStr(st, 100, false, w);
+    const m = measureCtx.measureText(code);
+    const hh = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) / 100 || 0.7;
+    codeF = (ch * 0.8) / hh;
+    codeAsc = (m.actualBoundingBoxAscent / 100) * codeF;
+    codeH = ch * 0.8;
+    codeW = (m.width / 100) * codeF;
+  }
   const s = item.icon ? ch : 0;
+  const boxW = code ? Math.max(s, Math.ceil(codeW)) : s; // the box grows for a code of 3 characters
   const gap = item.icon ? Math.round(ch * 0.28) : 0;
   const divider = item.icon && st.divider;
-  const iconBlock = item.icon ? s + gap + (divider ? lw + gap : 0) : 0;
-  const img = item.icon ? await iconImage(item.icon) : null;
+  const iconBlock = item.icon ? boxW + gap + (divider ? lw + gap : 0) : 0;
+  const img = item.icon && !code ? await iconImage(item.icon) : null;
 
   // text
   const hasSub = !!item.sub;
@@ -230,7 +257,12 @@ async function layout(item, st) {
     else { x0 = Math.round((L - iconBlock - TW) / 2); tx0 = x0 + iconBlock; tx1 = tx0 + TW; }
 
     if (img) ctx.drawImage(img, Math.round(x0), Math.round(edge + (ch - s) / 2), s, s);
-    if (divider) ctx.fillRect(Math.round(x0 + s + gap), Math.round(edge + ch * 0.12), lw, Math.round(ch * 0.76));
+    if (code) {
+      ctx.font = fontStr(st, codeF, false, Math.max(700, st.weight));
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText(code, x0 + (boxW - codeW) / 2, edge + (ch - codeH) / 2 + codeAsc);
+    }
+    if (divider) ctx.fillRect(Math.round(x0 + boxW + gap), Math.round(edge + ch * 0.12), lw, Math.round(ch * 0.76));
 
     let y = edge + (ch - blockH) / 2;
     ctx.textBaseline = "alphabetic";
@@ -241,7 +273,7 @@ async function layout(item, st) {
       y += (l.h + lineGap) * k;
     }
   }
-  return { minDots, draw, H, iconMissing: !!item.icon && !img };
+  return { minDots, draw, H, iconMissing: !!item.icon && !code && !img };
 }
 
 function toCanvas(lay, L) {
@@ -392,8 +424,8 @@ function buildStatic() {
   const sizeField = document.createElement("div");
   sizeField.className = "field";
   sizeField.innerHTML = `<span>${T("size")}</span><div class="chips" id="sizeChips">
-    <button type="button" data-v="0.72">${T("small")}</button><button type="button" data-v="0.86">${T("medium")}</button>
-    <button type="button" data-v="1">${T("large")}</button></div>`;
+    <button type="button" data-v="0.58">${T("mini")}</button><button type="button" data-v="0.72">${T("small")}</button>
+    <button type="button" data-v="0.86">${T("medium")}</button><button type="button" data-v="1">${T("large")}</button></div>`;
   $("#weightChips").parentElement.after(sizeField);
 
   chips($("#tapeChips"), "tape");
@@ -401,7 +433,10 @@ function buildStatic() {
     (b.onclick = () => { set({ printer: b.dataset.v }); refreshStatus(false); }));
   $("#ltFlip").onchange = (e) => set({ ltFlip: e.target.checked });
   chips($("#frameChips"), "frame");
-  chips($("#fontChips"), "font");
+  renderFontChips();
+  chips($("#padChips"), "pad");
+  $("#fontFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) uploadFont(f); };
+  $("#fontDel").onclick = deleteFont;
   chips($("#weightChips"), "weight", Number);
   chips($("#sizeChips"), "size", Number);
   chips($("#alignChips"), "align");
@@ -457,7 +492,10 @@ function syncUI() {
   if ($("#listText").value !== S.listText) $("#listText").value = S.listText;
   markPressed($("#tapeChips"), S.tape);
   markPressed($("#frameChips"), S.frame);
+  if (fontsLoaded && !fontKnown(S.font)) S.font = "inter";
   markPressed($("#fontChips"), S.font);
+  markPressed($("#padChips"), S.pad);
+  $("#fontDel").hidden = !S.font.startsWith("f:");
   markPressed($("#weightChips"), S.weight);
   markPressed($("#sizeChips"), S.size);
   markPressed($("#alignChips"), S.align);
@@ -472,6 +510,11 @@ function syncUI() {
   updateTapeHint();
 }
 
+/** What shows on a button for the chosen icon: the picture, or the code as text. */
+function iconHtml(icon, cls = "") {
+  return isCode(icon) ? `<span class="code-chip">${esc(codeText(icon))}</span>` : `<img${cls ? ` class="${cls}"` : ""} src="${ICON_URL(icon)}" alt="">`;
+}
+
 function renderListIcons() {
   const items = listItems().filter((i) => i.text);
   $("#listIconField").hidden = !items.length;
@@ -479,7 +522,7 @@ function renderListIcons() {
     const b = document.createElement("button");
     b.type = "button";
     b.setAttribute("aria-label", T("changeIconFor", { name: item.text }));
-    b.innerHTML = `<span class="ico-box">${item.icon ? `<img class="ico" src="${ICON_URL(item.icon)}" alt="">` : T("none")}</span>
+    b.innerHTML = `<span class="ico-box">${item.icon ? iconHtml(item.icon, "ico") : T("none")}</span>
       <span class="name">${esc(item.text)}${item.sub ? ` <small>${esc(item.sub)}</small>` : ""}</span>
       <span class="change">${T("change")}</span>`;
     b.onclick = () => openIconSheet(item);
@@ -491,13 +534,86 @@ function renderSuggestions() {
   if (S.mode !== "single") return renderListIcons();
   const item = singleItem();
   const btn = $("#iconBtn");
-  btn.innerHTML = item.icon ? `<img src="${ICON_URL(item.icon)}" alt="${item.icon}">` : T("none");
-  btn.setAttribute("aria-label", item.icon ? T("iconIs", { name: item.icon }) : T("chooseIcon"));
+  btn.innerHTML = item.icon ? iconHtml(item.icon) : T("none");
+  const label = item.icon && (isCode(item.icon) ? codeText(item.icon) : item.icon);
+  btn.setAttribute("aria-label", item.icon ? T("iconIs", { name: label }) : T("chooseIcon"));
   const sugg = suggest(S.text);
   $("#iconSuggest").innerHTML = sugg.map((n) =>
     `<button type="button" data-n="${n}" aria-label="${n}" aria-pressed="${n === item.icon}"><img src="${ICON_URL(n)}" alt=""></button>`).join("");
   $("#iconSuggest").querySelectorAll("button").forEach((b) =>
     (b.onclick = () => set({ icon: b.dataset.n, iconAuto: false })));
+}
+
+// ------------------------------------------------------------------ fonts
+
+let fontsLoaded = false;
+const fontKnown = (f) => f === "inter" || f === "nunito" || (f.startsWith("f:") && FONTS.some((x) => x.id === f.slice(2)));
+
+async function addFontFace(f) {
+  const face = new FontFace(`LF-${f.id}`, `url(/api/fonts/${encodeURIComponent(f.id)})`);
+  await face.load();
+  document.fonts.add(face);
+}
+
+/** Fetch the uploaded fonts and make them available for drawing. A font that won't load is left out. */
+async function loadFonts() {
+  try {
+    const list = await api("/api/fonts");
+    const ok = await Promise.all(list.map((f) => addFontFace(f).then(() => true, () => false)));
+    FONTS = list.filter((_, i) => ok[i]);
+    fontsLoaded = true;
+  } catch { /* server without fonts: keep the built-in ones */ }
+}
+
+function renderFontChips() {
+  const builtIn = [["inter", "LInter", T("fontInter")], ["nunito", "LNunito", T("fontNunito")]];
+  const own = FONTS.map((f) => [`f:${f.id}`, `'LF-${f.id}'`, f.name]);
+  $("#fontChips").innerHTML = [...builtIn, ...own].map(([v, fam, name]) =>
+    `<button data-v="${esc(v)}" type="button" style="font-family:${fam}, LInter">${esc(name)}</button>`).join("")
+    + `<button type="button" class="add" id="fontAdd">${T("addFont")}</button>`;
+  chips($("#fontChips"), "font");
+  $("#fontAdd").onclick = () => $("#fontFile").click();
+  markPressed($("#fontChips"), S.font);
+}
+
+async function uploadFont(file) {
+  if (file.size > 5 * 1024 * 1024) return toast(T("fontTooBig"), true);
+  try {
+    const r = await fetch("/api/fonts", {
+      method: "POST", body: file,
+      headers: { "Content-Type": "application/octet-stream", "X-Font-Name": encodeURIComponent(file.name.replace(/\.[^.]+$/, "")) },
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : T("error", { status: r.status }));
+    await addFontFace(data).catch(() => { throw new Error(T("fontBroken")); });
+    FONTS.push(data);
+    renderFontChips();
+    set({ font: `f:${data.id}` });
+    toast(T("fontAdded", { name: data.name }));
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+async function deleteFont() {
+  const btn = $("#fontDel");
+  if (!btn.dataset.armed) {
+    btn.dataset.armed = "1";
+    btn.textContent = T("tapAgain");
+    setTimeout(() => { delete btn.dataset.armed; btn.textContent = T("deleteFont"); }, 3000);
+    return;
+  }
+  delete btn.dataset.armed;
+  btn.textContent = T("deleteFont");
+  const id = S.font.slice(2);
+  try {
+    await api(`/api/fonts/${encodeURIComponent(id)}`, { method: "DELETE" });
+    FONTS = FONTS.filter((f) => f.id !== id);
+    renderFontChips();
+    set({ font: "inter" });
+  } catch (e) {
+    toast(e.message, true);
+  }
 }
 
 // ------------------------------------------------------------------ sheets
@@ -523,9 +639,20 @@ function openIconSheet(listItem) {
   };
 
   const body = document.createElement("div");
-  body.innerHTML = `<input type="search" placeholder="${T("searchPh")}" aria-label="${T("searchIcon")}" enterkeyhint="search">
+  body.innerHTML = `<form class="code-row"><input type="text" class="code-in" maxlength="${CODE_MAX}" placeholder="A1"
+      aria-label="${T("codeLabel")}" autocomplete="off" autocapitalize="characters" enterkeyhint="done">
+    <button type="submit">${T("useCode")}</button></form>
+    <p class="grid-label">${T("codeHint", { n: CODE_MAX })}</p>
+    <input type="search" placeholder="${T("searchPh")}" aria-label="${T("searchIcon")}" enterkeyhint="search">
     <button type="button" class="none-btn">${T("noIcon")}</button><div class="results"></div>`;
-  const input = body.querySelector("input");
+  const codeIn = body.querySelector(".code-in");
+  if (isCode(current)) codeIn.value = codeText(current);
+  body.querySelector(".code-row").onsubmit = (e) => {
+    e.preventDefault();
+    const v = codeIn.value.trim().slice(0, CODE_MAX);
+    if (v) pick("code:" + v); else codeIn.focus();
+  };
+  const input = body.querySelector("input[type=search]");
   const results = body.querySelector(".results");
   body.querySelector(".none-btn").onclick = () => pick(null);
   if (listItem && S.listIcons[listItem.key] !== undefined) {
@@ -783,6 +910,7 @@ function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
   } catch (e) {
     toast(T("configFailed"), true);
   }
+  await loadFonts(); // before the first drawing, so labels with an uploaded font look right
   if (!prof(S).tapes[S.tape]) S.tape = "12";
   LetraTag.onchange = () => refreshStatus(false);
   if (isLT()) LetraTag.connect(false).catch(() => {}); // reconnect quietly to a printer chosen before

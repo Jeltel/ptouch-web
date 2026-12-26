@@ -108,14 +108,23 @@
     <label class="toggle"><input type="checkbox" id="divider"><span data-i18n="divider">Line between icon and text</span></label>
   </div>
 
+  <div class="field">
+    <span data-i18n="pad">Space inside the frame</span>
+    <div class="chips" id="padChips">
+      <button data-v="none" type="button" data-i18n="padNone">None</button>
+      <button data-v="small" type="button" data-i18n="padSmall">Little</button>
+      <button data-v="normal" type="button" data-i18n="padNormal">Normal</button>
+      <button data-v="large" type="button" data-i18n="padLarge">Lots</button>
+    </div>
+  </div>
+
   <details class="more">
     <summary data-i18n="moreStyle">More styling</summary>
     <div class="field">
       <span data-i18n="font">Font</span>
-      <div class="chips" id="fontChips">
-        <button data-v="inter" type="button" style="font-family:LInter" data-i18n="fontInter">Clean</button>
-        <button data-v="nunito" type="button" style="font-family:LNunito" data-i18n="fontNunito">Rounded</button>
-      </div>
+      <div class="chips" id="fontChips"></div>
+      <input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" hidden>
+      <button type="button" class="link-btn" id="fontDel" hidden data-i18n="deleteFont">Delete this font</button>
     </div>
     <div class="field">
       <span data-i18n="weight">Weight</span>

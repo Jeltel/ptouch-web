@@ -5,14 +5,16 @@ import hashlib
 import io
 import json
 import os
+import re
 import threading
 import time
 import uuid
 from pathlib import Path
+from urllib.parse import unquote
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import BaseModel, Field
@@ -27,11 +29,14 @@ FLIP = os.environ.get("FLIP", "0") in ("1", "true", "yes")
 DATA_DIR = Path(os.environ.get("DATA_DIR", "/data"))
 STATIC = Path(__file__).parent / "static"
 MAX_SAVED = 500
+MAX_FONTS = 50
+MAX_FONT_BYTES = 5 * 1024 * 1024
 
 app = FastAPI(title="Labelprinter")
 app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)
 _print_lock = threading.Lock()
 _store_lock = threading.Lock()
+_font_lock = threading.Lock()
 
 
 # ---------------------------------------------------------------- config / status
@@ -184,6 +189,104 @@ def delete_label(label_id: str):
     with _store_lock:
         items = [i for i in _load() if i["id"] != label_id]
         _save(items)
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- uploaded fonts
+
+# first bytes -> (extension, media type)
+FONT_KINDS = {
+    b"\x00\x01\x00\x00": ("ttf", "font/ttf"),
+    b"true": ("ttf", "font/ttf"),
+    b"OTTO": ("otf", "font/otf"),
+    b"wOFF": ("woff", "font/woff"),
+    b"wOF2": ("woff2", "font/woff2"),
+}
+MEDIA_TYPES = {ext: media for ext, media in FONT_KINDS.values()}
+FONT_ID = re.compile(r"[0-9a-f]{10}")
+
+
+def _font_dir() -> Path:
+    d = DATA_DIR / "fonts"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _fonts() -> list[dict]:
+    """The font index; call with _font_lock held. An unreadable index counts as empty."""
+    p = _font_dir() / "fonts.json"
+    try:
+        items = json.loads(p.read_text(encoding="utf-8"))
+        return items if isinstance(items, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def _save_fonts(items: list[dict]) -> None:
+    p = _font_dir() / "fonts.json"
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(items, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(p)
+
+
+@app.get("/api/fonts")
+def list_fonts():
+    with _font_lock:
+        return [{"id": f["id"], "name": f["name"]} for f in _fonts()]
+
+
+@app.post("/api/fonts")
+async def add_font(request: Request):
+    """Upload a font: the file itself is the request body, its name is in the X-Font-Name header."""
+    data = bytearray()
+    async for part in request.stream():
+        data += part
+        if len(data) > MAX_FONT_BYTES:
+            raise HTTPException(413, t("font_too_big"))
+    kind = FONT_KINDS.get(bytes(data[:4]))
+    if not kind or len(data) < 100:
+        raise HTTPException(400, t("font_invalid"))
+    name = unquote(request.headers.get("x-font-name", "")).strip()[:60] or "Font"
+    with _font_lock:
+        items = _fonts()
+        if len(items) >= MAX_FONTS:
+            raise HTTPException(409, t("fonts_full", max=MAX_FONTS))
+        font_id = uuid.uuid4().hex[:10]
+        (_font_dir() / f"{font_id}.{kind[0]}").write_bytes(data)
+        items.append({"id": font_id, "name": name, "file": f"{font_id}.{kind[0]}", "added": int(time.time())})
+        _save_fonts(items)
+    return {"id": font_id, "name": name}
+
+
+def _font(font_id: str) -> dict:
+    """The index entry for a font id; call with _font_lock held."""
+    if not FONT_ID.fullmatch(font_id):
+        raise HTTPException(404, t("font_not_found"))
+    for f in _fonts():
+        if f["id"] == font_id:
+            return f
+    raise HTTPException(404, t("font_not_found"))
+
+
+@app.get("/api/fonts/{font_id}")
+def get_font(font_id: str):
+    with _font_lock:
+        f = _font(font_id)
+    path = _font_dir() / f["file"]
+    if not path.is_file():
+        raise HTTPException(404, t("font_not_found"))
+    ext = path.suffix.lstrip(".")
+    # A font id never gets other content, so browsers may keep it.
+    return FileResponse(path, media_type=MEDIA_TYPES.get(ext, "application/octet-stream"),
+                        headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
+@app.delete("/api/fonts/{font_id}")
+def delete_font(font_id: str):
+    with _font_lock:
+        f = _font(font_id)
+        _save_fonts([x for x in _fonts() if x["id"] != font_id])
+        (_font_dir() / f["file"]).unlink(missing_ok=True)
     return {"ok": True}
 
 

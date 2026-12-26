@@ -157,6 +157,12 @@ details.more summary { font-weight: 600; cursor: pointer; padding: 4px 0 14px; c
   border-radius: var(--radius); padding: 14px; font-size: 17px;
 }
 .bar .primary:disabled { opacity: .6; }
+.code-chip { font-weight: 800; font-size: 15px; letter-spacing: .02em; color: var(--text); }
+.code-row { display: flex; gap: 8px; margin-bottom: 4px; }
+.code-row input { flex: 1; }
+.code-row button { border: 0; background: var(--accent); color: var(--accent-ink); border-radius: var(--radius); padding: 0 16px; font: inherit; font-weight: 600; }
+.chips button.add { border-style: dashed; color: var(--muted); }
+.link-btn { border: 0; background: none; color: var(--danger); font: inherit; font-size: 13px; padding: 6px 0 0; }
 .bar .ghost { border: 1px solid var(--line); background: var(--card); border-radius: var(--radius); padding: 13px 14px; }
 .copies { display: flex; align-items: center; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .copies button { border: 0; background: transparent; width: 40px; height: 48px; font-size: 20px; }

@@ -19,6 +19,10 @@ MESSAGES = {
         "sent_but": "Sent, but the printer reports: {errors}",
         "store_broken": "The saved labels were unreadable. The file was moved aside as {name}",
         "store_full": "There are already {max} saved labels. Delete one first.",
+        "font_invalid": "That is not a font file. Use a .ttf, .otf, .woff or .woff2 file.",
+        "font_too_big": "That font file is too big (at most 5 MB)",
+        "fonts_full": "There are already {max} fonts. Delete one first.",
+        "font_not_found": "Font not found",
     },
     "nl": {
         "no_printer": "Geen printer ingesteld (PRINTER_HOST)",
@@ -29,6 +33,10 @@ MESSAGES = {
         "sent_but": "Wel verstuurd, maar de printer meldt: {errors}",
         "store_broken": "De bewaarde labels waren onleesbaar. Het bestand is apart gezet als {name}",
         "store_full": "Er zijn al {max} labels bewaard. Verwijder er eerst een.",
+        "font_invalid": "Dat is geen fontbestand. Gebruik een .ttf-, .otf-, .woff- of .woff2-bestand.",
+        "font_too_big": "Dat fontbestand is te groot (maximaal 5 MB)",
+        "fonts_full": "Er zijn al {max} fonts. Verwijder er eerst een.",
+        "font_not_found": "Font niet gevonden",
     },
 }
 

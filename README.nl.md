@@ -12,7 +12,8 @@ Een kleine webapp om nette labels te maken en via wifi te printen, vooral bedoel
   <img src="docs/screenshot-nl.png" alt="De app in lijstmodus met drie labels: Rijst, Linzen en Suiker" width="720">
 </p>
 
-- Labels met icoon, tekst, een eventuele tweede regel en een kader
+- Labels met icoon, tekst, een eventuele tweede regel en een kader. In plaats van een icoon kan er een korte code van maximaal 3 tekens staan, zoals A1 of B12
+- Instelbare ruimte binnen het kader, vier tekstgroottes (mini tot groot) en eigen lettertypes
 - De preview toont exact wat er geprint wordt, pixel voor pixel op 180 dpi
 - Lijstmodus: één naam per regel, en dan alles in één keer printen, desgewenst allemaal even lang. Per regel kun je het icoon wijzigen
 - Iconen worden automatisch voorgesteld op basis van wat je typt (zout, rijst, moeren…), met ruim 7000 iconen om uit te zoeken. Voor de keuken zijn er daarnaast iconen van Icons8 (knoflook, ui, bloem…)
@@ -129,6 +130,12 @@ Let op deze punten. Het zijn aannames die alleen een echte print kan bevestigen:
 - **Meerdere labels:** print de lijstmodus, of meer dan één exemplaar, ze allemaal?
 
 Meld wat je vindt graag in een issue, met een foto van het geprinte label naast de preview en de melding die de app gaf.
+
+## Eigen lettertypes
+
+Bij *Meer opmaak* → *Lettertype* kun je met *+ Font toevoegen* een fontbestand uploaden (.ttf, .otf, .woff of .woff2, maximaal 5 MB). Het wordt op de server bewaard in `./data/fonts`, dus het staat op elk apparaat, en je kiest het net als de ingebouwde lettertypes. Verwijderen doe je door het font te kiezen en twee keer op *Dit font verwijderen* te tikken. Labels met een verwijderd font vallen terug op het standaardlettertype.
+
+Een fontbestand heeft één stijl. Heeft het geen vette versie, dan maakt de browser de letters zelf dikker als je *Vet* kiest. Upload alleen fonts waarvan de licentie dat toestaat.
 
 ## Goed om te weten
 

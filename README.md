@@ -12,7 +12,8 @@ A small web app for designing neat labels and printing them over Wi-Fi, made mai
   <img src="docs/screenshot-en.png" alt="The app in list mode with three labels: Rice, Lentils and Sugar" width="720">
 </p>
 
-- Labels with an icon, text, an optional second line and a frame
+- Labels with an icon, text, an optional second line and a frame. Instead of an icon you can use a short code of up to 3 characters, such as A1 or B12
+- Adjustable space inside the frame, four text sizes (mini to large) and your own fonts
 - The preview shows exactly what will be printed, pixel for pixel at 180 dpi
 - List mode: one name per line, then print them all at once, optionally all the same length. You can change the icon per line
 - Icons are suggested automatically from what you type (salt, rice, screws…), with over 7000 icons to choose from. For the kitchen you can add icons from Icons8 (garlic, onion, flour…)
@@ -129,6 +130,12 @@ Check these things. They are guesses that only a real print can confirm:
 - **Several labels:** does list mode, or more than one copy, print all of them?
 
 Please report what you find in an issue, with a photo of the printed label next to the preview and the message the app showed.
+
+## Your own fonts
+
+Under *More styling* → *Font*, *+ Add font* lets you upload a font file (.ttf, .otf, .woff or .woff2, at most 5 MB). It is stored on the server in `./data/fonts`, so it's available on every device, and you can choose it like the built-in fonts. To delete a font, choose it and tap *Delete this font* twice. Labels that used a deleted font fall back to the standard font.
+
+A font file has one style. If it has no bold version, the browser makes the letters thicker itself when you choose *Bold*. Only upload fonts whose licence allows it.
 
 ## Good to know
 
